@@ -1,0 +1,363 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'lenis/dist/lenis.css';
+
+@source '../views';
+
+/*
+ * Font dihosting sendiri, hanya WOFF2 subset Latin. Sebelumnya plugin font juga menulis @font-face WOFF terpisah
+ * dengan unicode-range yang sama, sehingga browser mengunduh kedua format (±110 KB sia-sia di 4G).
+ * Tidak di-preload: teks tampil dengan font cadangan dulu agar gambar LCP mendapat bandwidth lebih awal.
+ */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/inter-400.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/inter-500.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/inter-600.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Lexend';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/lexend-500.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Lexend';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/lexend-600.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Layar pendek (laptop 768px dll.) — dipakai halaman Masuk/Daftar agar muat tanpa scroll */
+@custom-variant short (@media (max-height: 880px));
+/* Layar sangat pendek (mis. 1280×720): elemen pendukung disembunyikan agar form tetap muat. */
+@custom-variant tiny (@media (max-height: 740px));
+
+/* Token desain Seatap — docs/04-UIUX-Design-Brief.md bagian 3 */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Lexend', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand */
+    --color-charcoal: #252525;
+    --color-cool-gray: #797979;
+    --color-ice: #eff1f2;
+    --color-smoke: #fafafa;
+
+    /* Semantik */
+    --color-bg: #fafafa;
+    --color-bg-app: #eff1f2;
+    --color-surface: #ffffff;
+    --color-surface-muted: #eff1f2;
+    --color-ink: #252525;
+    --color-ink-2: #666666;
+    /* Teks tersier. #797979 (Cool Gray brand) hanya 4,2–4,5:1 di atas Smoke/Ice, di bawah WCAG AA 4,5:1;
+       untuk teks dipakai versi sedikit lebih gelap. Cool Gray tetap tersedia sebagai --color-cool-gray. */
+    --color-ink-3: #696969;
+    --color-line: #e1e3e5;
+    --color-line-strong: #797979;
+
+    /* Status */
+    --color-success: #1e7a46;
+    --color-success-bg: #e6f2eb;
+    --color-warning: #a15c07;
+    --color-warning-bg: #faf3ea;
+    --color-danger: #b42318;
+    --color-danger-bg: #f8e7e5;
+    --color-info: #2557a7;
+    --color-info-bg: #e7edf6;
+
+    /* shadcn/ui alias */
+    --color-background: var(--color-bg);
+    --color-foreground: var(--color-ink);
+    --color-card: var(--color-surface);
+    --color-card-foreground: var(--color-ink);
+    --color-popover: var(--color-surface);
+    --color-popover-foreground: var(--color-ink);
+    --color-primary: var(--color-charcoal);
+    --color-primary-foreground: var(--color-smoke);
+    --color-secondary: var(--color-ice);
+    --color-secondary-foreground: var(--color-ink);
+    --color-muted: var(--color-ice);
+    --color-muted-foreground: var(--color-ink-2);
+    --color-accent: var(--color-ice);
+    --color-accent-foreground: var(--color-ink);
+    --color-destructive: var(--color-danger);
+    --color-destructive-foreground: var(--color-danger);
+    --color-border: var(--color-line);
+    --color-input: var(--color-line);
+    --color-ring: var(--color-charcoal);
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 10px;
+    --radius-xl: 16px;
+    --radius-2xl: 24px;
+    --radius-3xl: 32px;
+
+    --shadow-pop: 0 8px 24px rgba(37, 37, 37, 0.12);
+    --shadow-float: 0 12px 32px rgba(37, 37, 37, 0.1);
+    --ease-out-seatap: cubic-bezier(0.2, 0, 0, 1);
+
+    --animate-check: check 400ms var(--ease-out-seatap) both;
+}
+
+@keyframes check {
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-bg font-sans text-ink antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.02em;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-charcoal);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@utility tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+@utility container-page {
+    width: 100%;
+    max-width: 1312px;
+    margin-inline: auto;
+    padding-inline: 16px;
+
+    @media (width >= 640px) {
+        padding-inline: 24px;
+    }
+
+    @media (width >= 1024px) {
+        padding-inline: 32px;
+    }
+}
+
+/* Scrollbar halaman bertema Seatap: pil Charcoal tipis di atas Smoke, sedikit menebal saat disentuh. */
+@supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background-color: rgb(37 37 37 / 0.3);
+        border: 2px solid transparent;
+        background-clip: padding-box;
+        border-radius: 999px;
+        min-height: 48px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: rgb(37 37 37 / 0.55);
+        border-width: 1px;
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+        background-color: var(--color-charcoal);
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+}
+
+/* Firefox tidak mengenal ::-webkit-scrollbar; pakai properti standar. */
+@supports not selector(::-webkit-scrollbar) {
+    html {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(37 37 37 / 0.45) var(--color-smoke);
+    }
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Penanda harga di peta (UI/UX Brief 4: Peta) */
+.price-marker {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+    box-shadow: var(--shadow-pop);
+    /* Properti translate (bukan transform) agar GSAP bebas menganimasikan scale saat pin muncul. */
+    translate: -50% -50%;
+    display: inline-block;
+    transition:
+        background-color 0.3s,
+        color 0.3s,
+        border-color 0.3s,
+        scale 0.3s;
+}
+
+.price-marker:hover {
+    scale: 1.08;
+}
+
+/* Pin disembunyikan selama animasi "terbang" peta di beranda. */
+.map-intro .price-marker {
+    opacity: 0;
+}
+
+.price-marker.is-active {
+    scale: 1.12;
+    background: var(--color-charcoal);
+    color: var(--color-smoke);
+    border-color: var(--color-charcoal);
+}
+
+/* leaflet.css dimuat belakangan bersama chunk peta, jadi selektor ini sengaja lebih spesifik agar tetap menang. */
+html .leaflet-container {
+    font-family: var(--font-sans);
+}
+
+/* Peta monokrom: hanya ubin peta yang hitam-putih-abu, pin & lingkaran tetap berwarna */
+.map-tiles-mono {
+    filter: grayscale(1) contrast(1.05) brightness(1.02);
+}
+
+/*
+ * Animasi masuk hero Beranda. Sengaja CSS, bukan GSAP: halaman publik dirender di server (SSR), jadi animasi
+ * harus mulai sejak tampilan pertama. Animasi JS baru jalan setelah bundle termuat (~2 detik di 4G) sehingga
+ * konten yang sudah tampil akan hilang lalu muncul lagi, dan LCP ikut tertunda.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .hero-intro [data-hero-photo] {
+        animation: hero-zoom 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .hero-intro [data-hero-line] {
+        animation: hero-line 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+    }
+
+    .hero-intro h1 > span:nth-child(2) [data-hero-line] {
+        animation-delay: 0.17s;
+    }
+
+    .hero-intro [data-hero-copy] {
+        animation: hero-rise 1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    }
+
+    .hero-intro [data-hero-search] {
+        animation: hero-rise-lg 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    }
+}
+
+@keyframes hero-zoom {
+    from {
+        scale: 1.12;
+    }
+}
+
+@keyframes hero-line {
+    from {
+        translate: 0 110%;
+    }
+}
+
+@keyframes hero-rise {
+    from {
+        translate: 0 24px;
+        opacity: 0;
+    }
+}
+
+@keyframes hero-rise-lg {
+    from {
+        translate: 0 48px;
+        opacity: 0;
+    }
+}
+
+/* Label titik awal rute di peta (kampus / lokasi saya). */
+html .leaflet-tooltip.route-label {
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-charcoal);
+    color: var(--color-smoke);
+    padding: 3px 10px;
+    font: 600 12px/1.4 var(--font-sans);
+    box-shadow: var(--shadow-pop);
+}
+
+html .leaflet-tooltip.route-label::before {
+    display: none;
+}

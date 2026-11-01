@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12.5 -1 80 80">
+  <!-- Logo Seatap (Figma DESIGN): hitam di tema terang (LOGO 4/6), putih + segitiga bergradasi di tema gelap (LOGO 1). -->
+  <defs>
+    <linearGradient id="g-top" x1="52.2" y1="17.8" x2="33.6" y2="27.7" gradientUnits="userSpaceOnUse"><stop offset="0.09" stop-color="#FAFAFA"/><stop offset="1" stop-color="#BBBBBB"/></linearGradient>
+    <linearGradient id="g-bottom" x1="2.75" y1="60.1" x2="21.3" y2="50.1" gradientUnits="userSpaceOnUse"><stop offset="0.09" stop-color="#FAFAFA"/><stop offset="1" stop-color="#BBBBBB"/></linearGradient>
+  </defs>
+  <style>
+    .body, .tri { fill: #252525; }
+    @media (prefers-color-scheme: dark) {
+      .body { fill: #FAFAFA; }
+      .tri { fill: url(#g-top); }
+      .tri-b { fill: url(#g-bottom); }
+    }
+  </style>
+  <path class="tri" d="M54.9182 26.8864L42.0591 0.939004L32.7147 28.0136H54.2086C54.7936 28.0136 55.1759 27.4064 54.9182 26.8864Z"/>
+  <path class="tri tri-b" d="M0.0826143 51.209L12.9376 76.9983L22.2821 50.0802H0.791357C0.205619 50.0802 -0.176604 50.689 0.0826143 51.209Z"/>
+  <path class="body" fill-rule="evenodd" d="M40.8697 0C41.8276 0 42.5461 0.9484 42.0671 2.37089L28.7681 40.2259C28.7018 40.4146 28.522 40.541 28.3201 40.541H1.49759C0.958147 40.541 0.577249 40.0178 0.747838 39.5111L13.8701 0.535067C13.9777 0.215552 14.2797 1.89887e-05 14.6199 0H40.8697ZM4.71148 37.459H14.0503L25.7839 2.84498H16.6844L4.71148 37.459ZM29.1363 2.84498L17.1634 37.459H26.5022L38.2358 2.84498H29.1363Z"/>
+  <path class="body" fill-rule="evenodd" d="M14.1269 78C13.1691 78 12.4508 77.0517 12.9297 75.6293L26.2287 37.7743C26.295 37.5855 26.4747 37.459 26.6765 37.459H53.4992C54.0386 37.459 54.4195 37.9823 54.249 38.4889L41.1267 77.4651C41.0191 77.7846 40.7169 78 40.3768 78H14.1269ZM50.2855 40.5412H40.9465L29.2131 75.155H38.3124L50.2855 40.5412ZM25.8604 75.155L37.8334 40.5412H28.4945L16.761 75.155H25.8604Z"/>
+</svg>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panduan UAT Seatap</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lexend:wght@500;600&display=swap" rel="stylesheet"><style>
+:root{--ink:#252525;--ink2:#5c5c5c;--line:#e3e4e6;--smoke:#fafafa;--ice:#eff1f2}
+*{box-sizing:border-box}body{margin:0;background:var(--smoke);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:48px 20px 80px}
+h1,h2{font-family:Lexend,Inter,sans-serif;letter-spacing:-.02em;line-height:1.2}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 12px}h2{font-size:22px;margin:44px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
+.lead{color:var(--ink2);background:var(--ice);border-radius:14px;padding:14px 18px;margin:12px 0}
+strong{font-weight:600}code{background:var(--ice);padding:1px 6px;border-radius:6px;font-size:.88em}
+ul,ol{padding-left:22px}li{margin:6px 0}
+ul.check{list-style:none;padding-left:0}ul.check li{display:flex;gap:10px;align-items:flex-start}
+.box{flex:none;width:16px;height:16px;border:1.5px solid var(--ink);border-radius:4px;margin-top:5px}
+.tbl{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--ice);white-space:nowrap}tr:last-child td{border-bottom:0}td:first-child{white-space:nowrap;font-weight:600}
+</style></head><body><main>
+<h1>07 · Panduan UAT (Uji Penerimaan Pengguna) Seatap</h1>
+<p class="lead">Dokumen ini dipakai saat pemilik kos pilot dan calon penyewa mencoba Seatap <strong>sendiri di staging, tanpa dipandu developer</strong> (Implementation Plan bagian 6, lapisan *Manual*).</p>
+<p class="lead">Tujuannya bukan mencari bug teknis (itu sudah dicakup tes otomatis), tetapi memastikan orang sungguhan bisa menyelesaikan pekerjaannya, memahami bahasanya, dan merasa yakin dengan uangnya.</p>
+<h2>1. Sebelum UAT dimulai (tugas tim)</h2>
+<p><strong>Lingkungan staging</strong></p>
+<ul class="check">
+<li><span class="box"></span><span>Staging terpasang di domain sendiri (mis. <code>staging.seatap.id</code>) dengan HTTPS.</span></li>
+<li><span class="box"></span><span>Database staging <strong>kosong dari data demo</strong>, hanya berisi data area/kampus. Setiap peserta membuat akunnya sendiri.</span></li>
+<li><span class="box"></span><span>Cron <code>* * * * * php artisan schedule:run</code> dan *queue worker* (antrean <code>payments</code> dan <code>default</code>) berjalan.</span></li>
+<li><span class="box"></span><span>Xendit <strong>sandbox</strong> terpasang (<code>XENDIT_SECRET_KEY</code>, <code>XENDIT_CALLBACK_TOKEN</code>), webhook staging terdaftar di dashboard Xendit. Kalau belum siap, gateway simulasi dipakai dan peserta diberi tahu.</span></li>
+<li><span class="box"></span><span>Email staging diarahkan ke kotak surat uji (mis. Mailpit) agar tidak terkirim ke orang lain.</span></li>
+<li><span class="box"></span><span><code>APP_ENV=staging</code>, <code>APP_DEBUG=false</code>, dan login cepat akun demo <strong>tidak</strong> aktif.</span></li>
+</ul>
+<p><strong>Peserta</strong></p>
+<ul>
+<li>3–5 pemilik kos pilot, idealnya campuran: satu yang terbiasa aplikasi, satu yang masih mencatat di buku.</li>
+<li>3–5 calon penyewa (mahasiswa/pekerja), minimal dua memakai HP Android kelas menengah dan satu iPhone.</li>
+<li>Satu pengamat per sesi untuk mencatat. <strong>Pengamat tidak boleh membantu</strong>, kecuali peserta benar-benar buntu lebih dari 3 menit; catat titik buntunya.</li>
+</ul>
+<p><strong>Yang perlu disampaikan ke peserta</strong></p>
+<ul>
+<li>Ini versi uji coba; data dan uang tidak sungguhan (saldo sandbox).</li>
+<li>Silakan berpikir keras sambil mencoba (&quot;saya cari tombol bayar… kok tidak ada ya&quot;).</li>
+<li>Tidak ada jawaban salah; kalau bingung, itu kesalahan aplikasinya.</li>
+</ul>
+<p><strong>Fitur yang belum tersedia di versi ini</strong> (beri tahu peserta agar tidak dianggap rusak)</p>
+<ul>
+<li>Masuk dengan Google, verifikasi OTP WhatsApp, dan pengiriman pesan WhatsApp otomatis.</li>
+<li>Unggah foto properti, foto keluhan, dan lampiran nota pengeluaran.</li>
+<li>Menambah penghuni lama secara manual (penghuni baru masuk lewat pengajuan sewa) dan pindah kamar.</li>
+<li>Ekspor laporan ke Excel.</li>
+<li>Pembayaran memakai sandbox Xendit (atau halaman simulasi bila sandbox belum terpasang).</li>
+</ul>
+<h2>2. Kartu tugas pemilik kos</h2>
+<p>Berikan satu kartu per tugas. Peserta mengerjakan di HP atau laptop miliknya sendiri.</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>Tugas (dibacakan apa adanya)</th><th>Berhasil bila</th></tr></thead><tbody><tr><td>P1</td><td>&quot;Daftar sebagai pemilik kos memakai email atau nomor WhatsApp Anda.&quot;</td><td>Masuk ke dashboard tanpa bantuan.</td></tr><tr><td>P2</td><td>&quot;Daftarkan kos Anda: nama, alamat, titik di peta, fasilitas, dan satu tipe kamar.&quot;</td><td>Properti tersimpan dengan alamat dan pin peta yang benar.</td></tr><tr><td>P3</td><td>&quot;Tambahkan kamar sesuai jumlah kamar sebenarnya, lalu tandai satu kamar sedang diperbaiki.&quot;</td><td>Jumlah kamar dan status Maintenance tampil benar di denah.</td></tr><tr><td>P4</td><td>&quot;Seorang calon penyewa mengajukan sewa. Tinjau dan setujui.&quot;</td><td>Pemilik menemukan pengajuan, memilih kamar, dan paham bahwa tagihan pertama terkirim.</td></tr><tr><td>P5</td><td>&quot;Penghuni Anda bayar tunai minggu lalu. Catat bahwa tagihannya sudah lunas.&quot;</td><td>Tagihan berubah Lunas dengan catatan.</td></tr><tr><td>P6</td><td>&quot;Catat pengeluaran listrik bulan ini.&quot;</td><td>Pengeluaran tampil dan laba bersih di laporan berubah.</td></tr><tr><td>P7</td><td>&quot;Ada keluhan masuk. Tanggapi dan ubah statusnya menjadi diproses.&quot;</td><td>Status keluhan berubah dan tanggapan tersimpan.</td></tr><tr><td>P8</td><td>&quot;Lihat berapa pemasukan bersih Anda bulan lalu.&quot;</td><td>Pemilik bisa menyebut angkanya dari halaman Laporan.</td></tr><tr><td>P9</td><td>&quot;Salah satu penghuni pindah akhir bulan ini. Akhiri sewanya.&quot;</td><td>Sewa berakhir pada tanggal yang dipilih; tagihan setelahnya batal; kamar kembali tersedia.</td></tr></tbody></table></div>
+<h2>3. Kartu tugas calon penyewa / penghuni</h2>
+<div class="tbl"><table><thead><tr><th>#</th><th>Tugas</th><th>Berhasil bila</th></tr></thead><tbody><tr><td>T1</td><td>&quot;Cari kos putri/putra di sekitar kampus Anda dengan budget di bawah Rp1.200.000.&quot;</td><td>Menemukan kos yang cocok memakai pencarian/filter/peta.</td></tr><tr><td>T2</td><td>&quot;Bandingkan dua kos, lalu simpan yang Anda suka.&quot;</td><td>Memakai detail kos dan tombol favorit.</td></tr><tr><td>T3</td><td>&quot;Ajukan sewa mulai minggu depan.&quot;</td><td>Pengajuan terkirim; peserta paham harus menunggu persetujuan.</td></tr><tr><td>T4</td><td>&quot;Pengajuan Anda disetujui. Bayar tagihan pertamanya.&quot;</td><td>Pembayaran selesai; peserta yakin uangnya sudah diterima (melihat status Lunas/bukti bayar).</td></tr><tr><td>T5</td><td>&quot;Sekarang Anda penghuni. Lihat kapan tagihan berikutnya dan berapa nominalnya.&quot;</td><td>Peserta menyebut tanggal dan nominal yang benar.</td></tr><tr><td>T6</td><td>&quot;Lampu kamar mandi mati. Laporkan ke pemilik.&quot;</td><td>Keluhan terkirim dan peserta tahu cara memantau statusnya.</td></tr><tr><td>T7</td><td>&quot;Buka link bayar dari pesan pemilik tanpa masuk akun, lalu bayar.&quot;</td><td>Pembayaran via link berhasil tanpa login.</td></tr><tr><td>T8</td><td>&quot;Anda lupa kata sandi. Masuk kembali.&quot;</td><td>Peserta berhasil mengatur ulang kata sandi lewat email.</td></tr></tbody></table></div>
+<h2>4. Lembar catatan temuan</h2>
+<p>Pengamat mengisi satu baris per temuan. Template spreadsheet:</p>
+<div class="tbl"><table><thead><tr><th>Kolom</th><th>Isi</th></tr></thead><tbody><tr><td>Sesi / peserta</td><td>mis. &quot;Pemilik 2 · Bu Ani · Android Samsung A15&quot;</td></tr><tr><td>Tugas</td><td>mis. P4</td></tr><tr><td>Hasil</td><td>Berhasil / Berhasil dengan kesulitan / Gagal</td></tr><tr><td>Waktu</td><td>menit sampai selesai</td></tr><tr><td>Apa yang terjadi</td><td>kutip kata-kata peserta bila bisa</td></tr><tr><td>Tingkat</td><td><strong>Kritis</strong> (tidak bisa menyelesaikan tugas inti atau salah uang) · <strong>Mayor</strong> (bisa, tapi sangat bingung/butuh bantuan) · <strong>Minor</strong> (kosmetik/bahasa)</td></tr><tr><td>Tangkapan layar</td><td>tautan</td></tr></tbody></table></div>
+<p>Di akhir sesi tanyakan tiga hal:</p>
+<ol>
+<li>&quot;Dari 1–5, seberapa yakin Anda memakai ini untuk kos/sewa sungguhan?&quot;</li>
+<li>&quot;Bagian mana yang paling membingungkan?&quot;</li>
+<li>&quot;Apa yang membuat Anda mau (atau tidak mau) pindah dari cara sekarang?&quot;</li>
+</ol>
+<h2>5. Kriteria lulus UAT</h2>
+<p>UAT dinyatakan lulus dan siap peluncuran bila:</p>
+<ul class="check">
+<li><span class="box"></span><span>Tidak ada temuan <strong>Kritis</strong> yang terbuka.</span></li>
+<li><span class="box"></span><span>Setiap tugas inti (P2, P4, P5, P8, T1, T3, T4, T6) diselesaikan tanpa bantuan oleh <strong>minimal 4 dari 5</strong> peserta.</span></li>
+<li><span class="box"></span><span>Rata-rata skor keyakinan ≥ 4 dari 5.</span></li>
+<li><span class="box"></span><span>Semua temuan <strong>Mayor</strong> sudah diperbaiki atau punya keputusan tertulis (perbaiki sebelum/sesudah rilis).</span></li>
+<li><span class="box"></span><span>Teks dan istilah diperiksa ulang bersama peserta (lihat UI/UX Brief bagian 10).</span></li>
+<li><span class="box"></span><span>Fitur P0 yang belum tersedia di bagian 1 sudah dibuat dan diuji ulang dengan kartu tugas tambahan.</span></li>
+</ul>
+<h2>6. Setelah UAT</h2>
+<ul>
+<li>Gabungkan semua lembar catatan, kelompokkan temuan yang sama, urutkan dari Kritis.</li>
+<li>Perbaikan Kritis/Mayor diuji ulang oleh peserta yang menemukannya bila memungkinkan.</li>
+<li>Centang butir &quot;Semua P0 di PRD selesai dan lolos UAT&quot; di Implementation Plan bagian 7.</li>
+</ul>
+</main></body></html>

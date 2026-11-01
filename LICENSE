@@ -1,0 +1,9 @@
+Hak Cipta (c) 2026 Seatap. Seluruh hak dilindungi.
+
+Perangkat lunak ini beserta dokumentasinya adalah milik Seatap dan bersifat rahasia.
+Tanpa izin tertulis dari pemilik hak cipta, dilarang menyalin, mengubah, menggabungkan,
+menerbitkan, mendistribusikan, mensublisensikan, atau menjual salinan perangkat lunak ini,
+baik sebagian maupun seluruhnya.
+
+Pustaka pihak ketiga yang dipakai (tercantum di composer.json dan package.json) tetap tunduk
+pada lisensinya masing-masing.

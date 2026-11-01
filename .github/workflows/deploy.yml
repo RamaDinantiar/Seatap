@@ -1,0 +1,71 @@
+name: deploy
+
+# Alur rilis (TRD 12.3):
+#   • push ke main → CI "tests" lolos → otomatis deploy ke STAGING
+#   • tag rilis v* (mis. v1.0.0)     → menunggu PERSETUJUAN MANUAL → deploy ke PRODUKSI
+#
+# Persiapan sekali di GitHub (Settings → Environments): buat environment "staging" dan "production";
+# pada "production" aktifkan "Required reviewers". Isi di masing-masing environment:
+#   Variables: SSH_HOST (IP/hostname server), APP_URL (mis. https://seatap.id), REPO (git@github.com:nama/seatap.git)
+#   Secrets  : SSH_PRIVATE_KEY (kunci privat user deploy), SSH_KNOWN_HOSTS (keluaran: ssh-keyscan IP-SERVER)
+# Deploy menjalankan deploy/scripts/deploy.sh dari versi kode yang sama dengan yang dirilis.
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Deploy ke staging
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          REPO: ${{ vars.REPO }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh "deploy@$SSH_HOST" "REPO='$REPO' HEALTH_URL='$APP_URL/up' bash -s -- main" < deploy/scripts/deploy.sh
+
+  production:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy ${{ github.ref_name }} ke produksi
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          REPO: ${{ vars.REPO }}
+          APP_URL: ${{ vars.APP_URL }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh "deploy@$SSH_HOST" "REPO='$REPO' HEALTH_URL='$APP_URL/up' bash -s -- '$TAG'" < deploy/scripts/deploy.sh

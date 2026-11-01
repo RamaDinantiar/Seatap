@@ -1,0 +1,5 @@
+# Penjadwal Laravel: semua tugas terjadwal Seatap (tagihan, pengingat, cadangan, dll.) dipicu dari sini.
+# Pasang: sudo cp deploy/cron/seatap /etc/cron.d/seatap && sudo chmod 644 /etc/cron.d/seatap
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * deploy cd /var/www/seatap/current && php artisan schedule:run >> /dev/null 2>&1
