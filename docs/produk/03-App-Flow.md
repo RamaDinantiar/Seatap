@@ -1,9 +1,9 @@
 # 03 · App Flow Seatap
 
-| | |
-|---|---|
-| Versi | 1.0 |
-| Tanggal | 30 Oktober 2026 |
+|                 |                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Versi           | 1.0                                                                                |
+| Tanggal         | 30 Oktober 2026                                                                    |
 | Dokumen terkait | [PRD](./01-PRD.md) · [TRD](./02-TRD.md) · [UI/UX Brief](./04-UIUX-Design-Brief.md) |
 
 Dokumen ini menjelaskan peta halaman, alur pengguna per role, dan diagram status. Semua diagram memakai Mermaid dan bisa dilihat langsung di GitHub, GitLab, Notion, atau VS Code (dengan ekstensi Mermaid).
@@ -77,11 +77,11 @@ flowchart TB
 
 ### 1.1 Navigasi per role
 
-| Role | Menu utama (sidebar desktop / bottom nav HP) |
-|---|---|
-| Penyewa (pencari) | Beranda · Cari Kos · Favorit · Pengajuan · Profil |
-| Penyewa (penghuni) | Beranda · Tagihan · Keluhan · Kamar · Profil (Cari Kos dan Favorit pindah ke menu Lainnya) |
-| Pemilik | Dashboard · Properti · Kamar · Pengajuan · Penghuni · Tagihan · Pengeluaran · Keluhan · Laporan · Pengaturan |
+| Role               | Menu utama (sidebar desktop / bottom nav HP)                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Penyewa (pencari)  | Beranda · Cari Kos · Favorit · Pengajuan · Profil                                                            |
+| Penyewa (penghuni) | Beranda · Tagihan · Keluhan · Kamar · Profil (Cari Kos dan Favorit pindah ke menu Lainnya)                   |
+| Pemilik            | Dashboard · Properti · Kamar · Pengajuan · Penghuni · Tagihan · Pengeluaran · Keluhan · Laporan · Pengaturan |
 
 ## 2. Autentikasi
 
@@ -117,7 +117,7 @@ flowchart TD
   S([Buka /masuk]) --> F[Email/WA + kata sandi<br/>atau Masuk dengan Google]
   F --> C{Benar?}
   C -->|Tidak| L{Gagal ≥ 5 kali<br/>dalam 15 menit?}
-  L -->|Ya| B[Tahan 15 menit] 
+  L -->|Ya| B[Tahan 15 menit]
   L -->|Tidak| E[Galat umum:<br/>'Email/nomor atau kata sandi salah'] --> F
   C -->|Ya| T{Jenis akun}
   T -->|Pemilik, perangkat baru| O[OTP WhatsApp] --> R
@@ -172,7 +172,7 @@ flowchart TD
   H -->|Tidak| H1[Lengkapi profil:<br/>jenis kelamin, pekerjaan,<br/>kontak darurat] --> I
   H -->|Ya| I[Isi tanggal mulai, durasi, catatan]
   I --> J{Lolos aturan?<br/>jenis kelamin, batas pengajuan}
-  J -->|Tidak| J1[Pesan penjelasan] 
+  J -->|Tidak| J1[Pesan penjelasan]
   J -->|Ya| K([Pengajuan: Diajukan])
   K --> L{Tanggapan pemilik<br/>≤ 72 jam}
   L -->|Ditolak| M([Ditolak + alasan]) --> C
@@ -306,7 +306,7 @@ stateDiagram-v2
   Maintenance --> Tersedia: Pemilik
 ```
 
-Aturan: hanya transisi *Tersedia ↔ Maintenance* yang bisa dilakukan manual oleh pemilik. Transisi lain dilakukan sistem.
+Aturan: hanya transisi _Tersedia ↔ Maintenance_ yang bisa dilakukan manual oleh pemilik. Transisi lain dilakukan sistem.
 
 ### 6.2 Status pengajuan sewa
 
@@ -348,6 +348,7 @@ stateDiagram-v2
 ```
 
 Catatan:
+
 - `BelumDibayar` = **Belum dibayar**. Penanda **Terlambat** muncul jika lewat jatuh tempo dan status bukan Lunas/Dibatalkan.
 - Tagihan pertama dari pengajuan yang **Kedaluwarsa** bersifat final dan tidak bisa dibayar ulang.
 - Tagihan berstatus **Pending** tidak bisa diubah atau dibatalkan sampai pembayaran aktif berakhir.
@@ -405,14 +406,14 @@ stateDiagram-v2
 
 ## 7. Kondisi khusus dan penanganannya
 
-| Kondisi | Perilaku sistem |
-|---|---|
-| Dua pencari mengajukan kamar terakhir di tipe yang sama | Keduanya bisa mengajukan. Saat pemilik menyetujui yang pertama dan kamar habis, pengajuan lain menampilkan peringatan "Tidak ada kamar tersedia" dan hanya bisa ditolak. |
-| Penghuni membayar tepat saat invoice kedaluwarsa | Webhook PAID tetap diproses jika Xendit mengonfirmasi pembayaran. Tagihan menjadi Lunas walaupun ada event EXPIRED. |
-| Tagihan pertama lunas setelah kamar dibebaskan | Tidak bisa terjadi untuk invoice kedaluwarsa (Xendit menolak pembayaran). Jika terjadi karena anomali, pembayaran ditandai *Perlu ditinjau* dan admin menghubungi pemilik. |
-| Pemilik mengubah harga tipe kamar | Hanya berlaku untuk penghunian baru. Tarif penghunian berjalan diubah lewat detail penghuni. |
-| Penghuni berganti nomor WhatsApp | Ubah di Profil dengan OTP ke nomor baru. Link bayar lama tetap berlaku. |
-| Tanggal tagihan 31 pada bulan 30 hari | Tagihan terbit untuk tanggal terakhir bulan tersebut. |
-| Sub-akun Xendit pemilik dinonaktifkan | Tombol Bayar Sekarang diganti pesan "Pembayaran online sementara tidak tersedia. Silakan hubungi pemilik kos." Pemilik mendapat notifikasi. |
-| Link bayar dibuka setelah lunas | Halaman menampilkan "Tagihan ini sudah lunas pada [tanggal]" tanpa rincian pribadi. |
-| Penghunian diakhiri saat tagihan pending | Pemilik diminta menunggu atau membatalkan invoice di Xendit lebih dulu. Sistem menolak pengakhiran sampai pembayaran pending berakhir. |
+| Kondisi                                                 | Perilaku sistem                                                                                                                                                            |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dua pencari mengajukan kamar terakhir di tipe yang sama | Keduanya bisa mengajukan. Saat pemilik menyetujui yang pertama dan kamar habis, pengajuan lain menampilkan peringatan "Tidak ada kamar tersedia" dan hanya bisa ditolak.   |
+| Penghuni membayar tepat saat invoice kedaluwarsa        | Webhook PAID tetap diproses jika Xendit mengonfirmasi pembayaran. Tagihan menjadi Lunas walaupun ada event EXPIRED.                                                        |
+| Tagihan pertama lunas setelah kamar dibebaskan          | Tidak bisa terjadi untuk invoice kedaluwarsa (Xendit menolak pembayaran). Jika terjadi karena anomali, pembayaran ditandai _Perlu ditinjau_ dan admin menghubungi pemilik. |
+| Pemilik mengubah harga tipe kamar                       | Hanya berlaku untuk penghunian baru. Tarif penghunian berjalan diubah lewat detail penghuni.                                                                               |
+| Penghuni berganti nomor WhatsApp                        | Ubah di Profil dengan OTP ke nomor baru. Link bayar lama tetap berlaku.                                                                                                    |
+| Tanggal tagihan 31 pada bulan 30 hari                   | Tagihan terbit untuk tanggal terakhir bulan tersebut.                                                                                                                      |
+| Sub-akun Xendit pemilik dinonaktifkan                   | Tombol Bayar Sekarang diganti pesan "Pembayaran online sementara tidak tersedia. Silakan hubungi pemilik kos." Pemilik mendapat notifikasi.                                |
+| Link bayar dibuka setelah lunas                         | Halaman menampilkan "Tagihan ini sudah lunas pada [tanggal]" tanpa rincian pribadi.                                                                                        |
+| Penghunian diakhiri saat tagihan pending                | Pemilik diminta menunggu atau membatalkan invoice di Xendit lebih dulu. Sistem menolak pengakhiran sampai pembayaran pending berakhir.                                     |
