@@ -40,6 +40,7 @@ class UserResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'aktif' => 'success',
                         'diundang' => 'info',
+                        'menunggu_verifikasi' => 'warning',
                         'diblokir' => 'danger',
                         default => 'gray', // dianonimkan
                     }),
@@ -64,7 +65,7 @@ class UserResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('account_type')->label('Jenis akun')->options(collect(AccountType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])),
-                SelectFilter::make('status')->options(['aktif' => 'Aktif', 'diundang' => 'Diundang', 'diblokir' => 'Diblokir', 'dianonimkan' => 'Dianonimkan', 'dihapus' => 'Dihapus pengguna']),
+                SelectFilter::make('status')->options(['aktif' => 'Aktif', 'diundang' => 'Diundang', 'menunggu_verifikasi' => 'Menunggu verifikasi', 'diblokir' => 'Diblokir', 'dianonimkan' => 'Dianonimkan', 'dihapus' => 'Dihapus pengguna']),
             ])
             ->recordActions([
                 Action::make('block')->label('Blokir')->color('danger')->icon(Heroicon::OutlinedNoSymbol)

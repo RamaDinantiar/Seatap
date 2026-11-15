@@ -131,7 +131,7 @@ class TenantManagementTest extends TestCase
         auth()->logout();
         $this->get($path)->assertOk()->assertInertia(fn ($page) => $page->component('auth/invitation')->where('state', 'aktif')->where('invitation.name', 'Ayu Lestari'));
 
-        $this->post($path, ['password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'terms' => '1'])->assertRedirect(route('tenant.home'));
+        $this->post($path, ['password' => 'Rahasia#123', 'password_confirmation' => 'Rahasia#123', 'terms' => '1'])->assertRedirect(route('tenant.home'));
 
         $user = User::where('phone', '+6285712345678')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -153,7 +153,7 @@ class TenantManagementTest extends TestCase
 
         $this->travel(8)->days();
         $this->get($new)->assertInertia(fn ($page) => $page->where('state', 'kedaluwarsa'));
-        $this->post($new, ['password' => 'rahasia123', 'password_confirmation' => 'rahasia123'])->assertStatus(410);
+        $this->post($new, ['password' => 'Rahasia#123', 'password_confirmation' => 'Rahasia#123'])->assertStatus(410);
     }
 
     public function test_move_room_today_ends_old_tenancy_and_rebills_future_period(): void

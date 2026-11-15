@@ -125,7 +125,7 @@ Format: **Sebagai [role], saya ingin [kebutuhan], agar [manfaat].** Kriteria pen
 Sebagai pengunjung, saya ingin membuat akun sebagai Pencari Kos atau Pemilik Kos agar dapat memakai fitur sesuai kebutuhan saya.
 
 - KP1: Formulir berisi pilihan peran, nama lengkap, email atau nomor WhatsApp, kata sandi, dan konfirmasi kata sandi.
-- KP2: Kata sandi minimal 8 karakter dan wajib berisi huruf serta angka.
+- KP2: Kata sandi minimal 8 karakter (maksimal 72) dan wajib berisi huruf besar, huruf kecil, angka, dan simbol. Pendaftaran baru wajib verifikasi kode OTP ke email atau WhatsApp sebelum akun bisa dipakai masuk.
 - KP3: Jika memakai nomor WhatsApp, pengguna menerima OTP 6 digit yang berlaku 5 menit. Jika memakai email, pengguna menerima link verifikasi yang berlaku 24 jam.
 - KP4: Akun belum terverifikasi masih bisa menjelajah, tetapi tidak bisa mengajukan sewa (penyewa) atau mempublikasikan properti (pemilik).
 - KP5: Email dan nomor WhatsApp harus unik. Pesan galat tidak boleh membocorkan apakah sebuah akun sudah terdaftar; gunakan "Jika data ini belum terdaftar, kode verifikasi akan dikirim."

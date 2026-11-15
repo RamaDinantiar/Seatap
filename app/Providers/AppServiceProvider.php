@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -84,10 +85,19 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        // Minimal 8 karakter, berisi huruf dan angka (PRD AUTH-01 KP2).
+        // Minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol (PRD AUTH-01 KP2). Maksimal 72 karena
+        // bcrypt hanya membaca 72 byte pertama: sandi lebih panjang akan terpotong diam-diam. Di produksi, sandi yang
+        // pernah bocor ditolak (cek k-anonymity ke HIBP: hanya 5 karakter pertama hash yang dikirim, bukan sandinya).
         Password::defaults(fn (): Password => app()->isProduction()
-            ? Password::min(8)->letters()->numbers()->uncompromised()
-            : Password::min(8)->letters()->numbers(),
+            ? Password::min(8)->max(72)->mixedCase()->numbers()->symbols()->uncompromised()
+            : Password::min(8)->max(72)->mixedCase()->numbers()->symbols(),
         );
+
+        // Tautan yang dibuat server (reset kata sandi, dll.) selalu memakai APP_URL, bukan header Host dari klien,
+        // supaya tidak bisa dibelokkan ke domain penyerang (password reset poisoning).
+        if (app()->isProduction()) {
+            URL::forceRootUrl((string) config('app.url'));
+            URL::forceScheme('https');
+        }
     }
 }

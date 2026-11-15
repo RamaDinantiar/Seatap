@@ -271,13 +271,20 @@ export function TenantProfileForm({
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Nama kontak darurat" error={form.errors.emergency_contact_name}>
-                    <Input value={form.data.emergency_contact_name} onChange={(e) => form.setData('emergency_contact_name', e.target.value)} />
+                    <Input value={form.data.emergency_contact_name} onChange={(e) => form.setData('emergency_contact_name', e.target.value)} placeholder="Contoh: Ibu Sari" />
                 </Field>
                 <Field label="Nomor kontak darurat" error={form.errors.emergency_contact_phone}>
-                    <Input inputMode="tel" value={form.data.emergency_contact_phone} onChange={(e) => form.setData('emergency_contact_phone', e.target.value)} />
+                    <Input
+                        inputMode="tel"
+                        value={form.data.emergency_contact_phone}
+                        onChange={(e) => form.setData('emergency_contact_phone', e.target.value)}
+                        placeholder="08123456789"
+                    />
                 </Field>
             </div>
-            <p className="text-[13px] text-ink-2">Kontak darurat hanya dilihat pemilik kos yang menyetujui pengajuan Anda, dan disimpan terenkripsi.</p>
+            <p className="text-[13px] text-ink-2">
+                Cukup satu orang yang bisa dihubungi saat darurat, boleh dikosongkan. Hanya dilihat pemilik kos yang menyetujui pengajuan Anda, dan disimpan terenkripsi.
+            </p>
             <Actions processing={form.processing} submitLabel={submitLabel}>
                 {actions}
             </Actions>

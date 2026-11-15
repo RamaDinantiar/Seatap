@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\DataPrivacyController;
 use App\Http\Controllers\Auth\AuthPageController;
 use App\Http\Controllers\Auth\InvitationController;
+use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\ComplaintPhotoController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\Owner;
@@ -49,7 +50,7 @@ Route::get('/robots.txt', fn () => response(app()->isProduction()
 /*
 | Webhook penyedia pembayaran (tanpa CSRF; diverifikasi lewat x-callback-token)
 */
-Route::post('/webhooks/xendit/invoice', [XenditWebhookController::class, 'invoice'])->middleware('throttle:120,1')->name('webhooks.xendit.invoice');
+Route::post('/webhooks/xendit/invoice', [XenditWebhookController::class, 'invoice'])->middleware('throttle:300,1')->name('webhooks.xendit.invoice');
 // Hak pemilik data (UU PDP): unduh salinan data & hapus akun, untuk penyewa dan pemilik.
 Route::middleware(['auth', 'account:penyewa,pemilik'])->group(function () {
     Route::get('/data-saya/unduh', [DataPrivacyController::class, 'export'])->middleware('throttle:5,1')->name('privacy.export');
@@ -73,6 +74,10 @@ Route::post('/webhooks/xendit/account', [XenditWebhookController::class, 'accoun
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthPageController::class, 'login'])->name('login');
     Route::get('/daftar', [AuthPageController::class, 'register'])->name('register');
+    // Verifikasi OTP setelah daftar; akun belum boleh masuk sebelum kode benar.
+    Route::get('/verifikasi', [VerificationController::class, 'show'])->name('otp.show');
+    Route::post('/verifikasi', [VerificationController::class, 'verify'])->middleware('throttle:10,1,otp-verify')->name('otp.verify');
+    Route::post('/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1,otp-resend')->name('otp.resend');
     Route::get('/lupa-kata-sandi', [AuthPageController::class, 'forgotPassword'])->name('password.request');
     Route::get('/atur-ulang-kata-sandi/{token}', [AuthPageController::class, 'resetPassword'])->name('password.reset');
 });
@@ -102,7 +107,7 @@ Route::middleware('throttle:30,1')->group(function () {
 /*
 | Penyewa: pencari & penghuni
 */
-Route::middleware(['auth', 'account:penyewa'])->prefix('akun')->name('tenant.')->group(function () {
+Route::middleware(['auth', 'account:penyewa', 'throttle:300,1,tenant-all'])->prefix('akun')->name('tenant.')->group(function () {
     Route::get('/', [Tenant\HomeController::class, 'index'])->name('home');
     Route::get('/kamar', [Tenant\RoomController::class, 'show'])->name('room');
     Route::get('/tagihan', [Tenant\InvoiceController::class, 'index'])->name('invoices.index');
@@ -111,11 +116,11 @@ Route::middleware(['auth', 'account:penyewa'])->prefix('akun')->name('tenant.')-
     Route::get('/riwayat', [Tenant\InvoiceController::class, 'history'])->name('history');
     Route::get('/keluhan', [Tenant\ComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/keluhan/buat', [Tenant\ComplaintController::class, 'create'])->name('complaints.create');
-    Route::post('/keluhan', [Tenant\ComplaintController::class, 'store'])->name('complaints.store');
+    Route::post('/keluhan', [Tenant\ComplaintController::class, 'store'])->middleware('throttle:10,1,complaint-new')->name('complaints.store');
     Route::get('/keluhan/{complaint}', [Tenant\ComplaintController::class, 'show'])->name('complaints.show');
     Route::post('/keluhan/{complaint}/batal', [Tenant\ComplaintController::class, 'cancel'])->name('complaints.cancel');
     Route::get('/pengajuan', [Tenant\ApplicationController::class, 'index'])->name('applications.index');
-    Route::post('/pengajuan', [Tenant\ApplicationController::class, 'store'])->name('applications.store');
+    Route::post('/pengajuan', [Tenant\ApplicationController::class, 'store'])->middleware('throttle:10,1,apply')->name('applications.store');
     Route::post('/pengajuan/{application}/batal', [Tenant\ApplicationController::class, 'cancel'])->name('applications.cancel');
     // Chat dengan pemilik kos (terpisah dari pengajuan sewa).
     Route::get('/pesan', [Tenant\ConversationController::class, 'index'])->name('messages.index');
@@ -133,7 +138,7 @@ Route::middleware(['auth', 'account:penyewa'])->prefix('akun')->name('tenant.')-
 /*
 | Pemilik kos
 */
-Route::middleware(['auth', 'account:pemilik'])->prefix('pemilik')->name('owner.')->group(function () {
+Route::middleware(['auth', 'account:pemilik', 'throttle:300,1,owner-all'])->prefix('pemilik')->name('owner.')->group(function () {
     Route::get('/', [Owner\DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/properti', [Owner\PropertyController::class, 'index'])->name('properties.index');
@@ -177,14 +182,14 @@ Route::middleware(['auth', 'account:pemilik'])->prefix('pemilik')->name('owner.'
     Route::post('/penghuni/{tenancy}/pindah-kamar', [Owner\TenantController::class, 'move'])->name('tenants.move');
     Route::post('/penghuni/{tenancy}/tarif', [Owner\TenantController::class, 'changeRate'])->name('tenants.rate');
     Route::patch('/penghuni/{tenancy}/masa-sewa', [Owner\TenantController::class, 'updateTerm'])->name('tenants.term');
-    Route::post('/penghuni/{tenancy}/undangan', [Owner\TenantController::class, 'resendInvitation'])->name('tenants.invite');
+    Route::post('/penghuni/{tenancy}/undangan', [Owner\TenantController::class, 'resendInvitation'])->middleware('throttle:6,1,invite-resend')->name('tenants.invite');
 
     Route::get('/tagihan', [Owner\InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/tagihan/ekspor', [Owner\InvoiceController::class, 'export'])->middleware('throttle:20,1')->name('invoices.export');
     Route::post('/tagihan', [Owner\InvoiceController::class, 'store'])->name('invoices.store');
     Route::post('/tagihan/{invoice}/lunas-manual', [Owner\InvoiceController::class, 'markPaid'])->name('invoices.mark-paid');
     Route::post('/tagihan/{invoice}/batal', [Owner\InvoiceController::class, 'cancel'])->name('invoices.cancel');
-    Route::post('/tagihan/{invoice}/kirim-ulang', [Owner\InvoiceController::class, 'resend'])->name('invoices.resend');
+    Route::post('/tagihan/{invoice}/kirim-ulang', [Owner\InvoiceController::class, 'resend'])->middleware('throttle:6,1,invoice-resend')->name('invoices.resend');
 
     Route::get('/pengeluaran', [Owner\ExpenseController::class, 'index'])->name('expenses.index');
     Route::post('/pengeluaran', [Owner\ExpenseController::class, 'store'])->name('expenses.store');

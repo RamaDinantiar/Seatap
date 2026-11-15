@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Stepper } from '@/components/onboarding/stepper';
 import { Field } from '@/components/shared/field';
 import { Divider, GoogleButton, PasswordInput } from '@/components/shared/password-input';
+import { PasswordStrength } from '@/components/shared/password-strength';
 import AuthSplitLayout from '@/layouts/auth-split-layout';
 import { cn } from '@/lib/utils';
 
@@ -92,12 +93,7 @@ export default function Register({ role }: { role: 'penyewa' | 'pemilik' }) {
                             aria-invalid={!!form.errors.contact}
                         />
                     </Field>
-                    <Field
-                        label="Kata Sandi"
-                        htmlFor="password"
-                        hint={<span className="tiny:hidden">Minimal 8 karakter, berisi huruf dan angka.</span>}
-                        error={form.errors.password}
-                    >
+                    <Field label="Kata Sandi" htmlFor="password" error={form.errors.password}>
                         <PasswordInput
                             id="password"
                             autoComplete="new-password"
@@ -107,6 +103,7 @@ export default function Register({ role }: { role: 'penyewa' | 'pemilik' }) {
                             aria-invalid={!!form.errors.password}
                         />
                     </Field>
+                    <PasswordStrength value={form.data.password} className="-mt-1" />
                     <Field label="Konfirmasi Kata Sandi" htmlFor="password_confirmation" error={form.errors.password_confirmation}>
                         <PasswordInput
                             id="password_confirmation"

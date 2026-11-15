@@ -36,12 +36,12 @@ class LegalComplianceTest extends TestCase
 
     public function test_registration_requires_and_records_consent(): void
     {
-        $input = ['account_type' => 'penyewa', 'name' => 'Sinta', 'contact' => 'sinta@contoh.test', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+        $input = ['account_type' => 'penyewa', 'name' => 'Sinta', 'contact' => 'sinta@contoh.test', 'password' => 'Rahasia#123', 'password_confirmation' => 'Rahasia#123'];
 
         $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.']);
         $this->assertGuest();
 
-        $this->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/mulai');
+        $this->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/verifikasi');
         $user = User::where('email', 'sinta@contoh.test')->firstOrFail();
         $this->assertNotNull($user->terms_accepted_at);
         $this->assertSame(config('seatap.legal.terms_version'), $user->terms_version);

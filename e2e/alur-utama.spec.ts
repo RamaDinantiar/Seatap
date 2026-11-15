@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
  * Pembayaran memakai gateway simulasi lokal (pengganti sandbox Xendit).
  */
 
-const PASSWORD = 'rahasia123';
+const PASSWORD = 'Rahasia#123';
 /** Akun pemilik di data demo (password sama); dipilih sesuai kos yang dibuka. */
 const OWNER_PASSWORD = 'password1';
 const ownerEmail = (firstName: string) => `${firstName.toLowerCase()}@seatap.test`;
@@ -44,7 +44,21 @@ test('alur utama: daftar sampai buat keluhan', async ({ page, context }, testInf
         await expect(page.getByText('Langkah 1 dari 3')).toBeVisible();
         await page.getByRole('button', { name: 'Daftar dan lanjut', exact: true }).click();
 
-        // Langkah lanjutan (kebutuhan kos, profil) boleh dilewati: akun sudah jadi sejak langkah 1.
+        // Akun baru wajib verifikasi OTP dulu. Di e2e pengiriman email belum tersambung, jadi kode tampil di halaman.
+        await expect(page).toHaveURL(/\/verifikasi$/);
+        await expect(page.getByRole('heading', { name: 'Cek email Anda' })).toBeVisible();
+        const demo = page.getByText(/Kode untuk uji coba:/);
+        await expect(demo).toBeVisible();
+        const code = ((await demo.textContent()) ?? '').match(/\d{6}/)![0];
+        await page.getByLabel(/Kode verifikasi/).fill(code);
+        await expect(page.getByText('Terverifikasi').first()).toBeVisible();
+
+        // Setelah verifikasi langsung ke halaman masuk; masuk pertama membuka langkah lanjutan (boleh dilewati).
+        await expect(page).toHaveURL(/\/masuk$/);
+        await expect(page.getByText('Akun Anda sudah terverifikasi. Silakan masuk.')).toBeVisible();
+        await page.getByLabel('Email atau nomor WhatsApp').fill(email);
+        await page.getByLabel('Kata Sandi', { exact: true }).fill(PASSWORD);
+        await page.getByRole('button', { name: 'Masuk', exact: true }).click();
         await expect(page).toHaveURL(/\/mulai$/);
         await expect(page.getByRole('heading', { name: 'Kos seperti apa yang Anda cari?' })).toBeVisible();
         await page.getByRole('button', { name: 'Lewati semua' }).click();

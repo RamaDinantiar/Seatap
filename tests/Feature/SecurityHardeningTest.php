@@ -30,10 +30,10 @@ class SecurityHardeningTest extends TestCase
     public function test_invalid_phone_login_does_not_match_accounts_without_a_phone(): void
     {
         // Akun tanpa nomor HP dengan kata sandi yang diketahui penyerang.
-        User::create(['account_type' => 'penyewa', 'name' => 'Tanpa HP', 'email' => 'tanpa-hp@contoh.test', 'password' => bcrypt('rahasia123')]);
+        User::create(['account_type' => 'penyewa', 'name' => 'Tanpa HP', 'email' => 'tanpa-hp@contoh.test', 'password' => bcrypt('Rahasia#123')]);
 
         foreach (['123', '0000', '99 99'] as $login) {
-            $this->post('/login', ['login' => $login, 'password' => 'rahasia123'])->assertSessionHasErrors('login');
+            $this->post('/login', ['login' => $login, 'password' => 'Rahasia#123'])->assertSessionHasErrors('login');
             $this->assertGuest();
         }
     }

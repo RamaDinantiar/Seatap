@@ -10,7 +10,13 @@ class LoginResponse implements LoginResponseContract
 {
     public function toResponse($request): Response
     {
-        $request->user()->forceFill(['last_login_at' => now()])->saveQuietly();
+        $user = $request->user();
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
+        // Masuk pertama setelah verifikasi OTP: lengkapi data awal dulu (boleh dilewati).
+        if ($request->session()->pull('fresh_signup') === $user->id) {
+            return redirect()->route('onboarding');
+        }
 
         return redirect()->intended($request->user()->homeRoute());
     }

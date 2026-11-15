@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Enums\AccountType;
+use App\Http\Controllers\Auth\VerificationController;
 use App\Models\User;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
@@ -55,14 +56,20 @@ class CreateNewUser implements CreatesNewUsers
             ])->validate();
         }
 
+        $sameContact = fn () => User::where(fn ($q) => $q->when($email, fn ($q) => $q->where('email', $email))->when($phone, fn ($q) => $q->where('phone', $phone)));
+
+        // Akun yang tidak pernah diverifikasi tidak boleh mengunci email/nomor milik orang lain: pendaftaran baru menggantikannya.
+        $sameContact()->where('status', VerificationController::PENDING)->get()->each->forceDelete();
+
         // Pesan tidak membocorkan apakah akun sudah ada (PRD AUTH-01 KP5).
-        if (User::where(fn ($q) => $q->when($email, fn ($q) => $q->where('email', $email))->when($phone, fn ($q) => $q->where('phone', $phone)))->exists()) {
+        if ($sameContact()->exists()) {
             throw ValidationException::withMessages(['contact' => 'Data ini tidak dapat dipakai untuk mendaftar. Silakan masuk atau gunakan data lain.']);
         }
 
         return DB::transaction(function () use ($input, $email, $phone) {
             $user = User::create([
                 'account_type' => $input['account_type'],
+                'status' => VerificationController::PENDING,
                 'name' => $input['name'],
                 'email' => $email,
                 'phone' => $phone,

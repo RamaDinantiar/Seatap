@@ -199,7 +199,7 @@ Aturan:
 - **Fortify** untuk daftar, masuk, reset kata sandi, dan verifikasi email. Kolom login menerima **email atau nomor WhatsApp**; nomor dinormalisasi ke format E.164 (`+62...`) dengan `libphonenumber-for-php`.
 - **Socialite Google** untuk daftar/masuk. Akun Google ditautkan berdasarkan email yang terverifikasi.
 - **OTP WhatsApp**: kode 6 digit, disimpan sebagai hash (bukan teks biasa), berlaku 5 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik, maksimal 5 OTP per nomor per jam.
-- Kata sandi di-hash dengan Argon2id. Validasi: minimal 8 karakter, huruf dan angka, dan tidak termasuk daftar kata sandi bocor (`Password::uncompromised()`).
+- Kata sandi di-hash dengan Argon2id. Validasi: minimal 8 karakter (maksimal 72), wajib huruf besar, huruf kecil, angka, dan simbol, serta tidak termasuk daftar kata sandi bocor (`Password::uncompromised()`, hanya di produksi).
 - Sesi berbasis cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), disimpan di Redis. "Ingat saya" = 90 hari.
 - **Pemilik**: OTP WhatsApp wajib saat masuk dari perangkat baru (perangkat dikenali lewat cookie perangkat yang ditandatangani).
 - **Admin Platform**: wajib 2FA TOTP.

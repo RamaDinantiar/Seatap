@@ -11,12 +11,13 @@ use App\Support\SearchPreferences;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RegistersWithOtp;
 use Tests\TestCase;
 
 /** Pendaftaran multi-langkah: akun (langkah 1), kebutuhan kos dan profil (pencari), atau data usaha (pemilik). */
 class OnboardingTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersWithOtp;
 
     protected function setUp(): void
     {
@@ -26,14 +27,14 @@ class OnboardingTest extends TestCase
         $this->withoutVite();
     }
 
+    /** Daftar, verifikasi OTP, lalu masuk: masuk pertama setelah verifikasi mengarah ke /mulai. */
     private function register(string $type = 'penyewa', string $contact = 'calon@contoh.test'): User
     {
-        $this->post('/register', [
-            'account_type' => $type, 'name' => 'Calon Penghuni', 'contact' => $contact,
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'terms' => '1',
-        ])->assertRedirect('/mulai');
+        $user = $this->registerAndVerify(['account_type' => $type, 'contact' => $contact]);
 
-        return User::where('email', $contact)->firstOrFail();
+        $this->post('/login', ['login' => $contact, 'password' => 'Rahasia#123'])->assertRedirect('/mulai');
+
+        return $user;
     }
 
     public function test_guest_cannot_open_onboarding(): void

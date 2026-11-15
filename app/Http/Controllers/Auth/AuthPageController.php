@@ -11,7 +11,13 @@ class AuthPageController extends Controller
 {
     public function login(Request $request): Response
     {
-        return Inertia::render('auth/login', ['status' => $request->session()->get('status'), 'demo' => app()->isLocal()]);
+        // Proses OTP selesai begitu pengguna sampai di halaman masuk.
+        $request->session()->forget('otp_user_id');
+
+        return Inertia::render('auth/login', [
+            'status' => $request->session()->get('status') ?? $request->session()->pull('verified_notice'),
+            'demo' => app()->isLocal(),
+        ]);
     }
 
     public function register(Request $request): Response

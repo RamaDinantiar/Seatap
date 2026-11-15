@@ -90,10 +90,15 @@ export default function TenantProfile({
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Nama kontak darurat">
-                        <Input value={form.data.emergency_contact_name} onChange={(e) => form.setData('emergency_contact_name', e.target.value)} />
+                        <Input value={form.data.emergency_contact_name} onChange={(e) => form.setData('emergency_contact_name', e.target.value)} placeholder="Contoh: Ibu Sari" />
                     </Field>
                     <Field label="Nomor kontak darurat">
-                        <Input inputMode="tel" value={form.data.emergency_contact_phone} onChange={(e) => form.setData('emergency_contact_phone', e.target.value)} />
+                        <Input
+                            inputMode="tel"
+                            value={form.data.emergency_contact_phone}
+                            onChange={(e) => form.setData('emergency_contact_phone', e.target.value)}
+                            placeholder="08123456789"
+                        />
                     </Field>
                 </div>
                 <Button type="submit" loading={form.processing} className="justify-self-start">

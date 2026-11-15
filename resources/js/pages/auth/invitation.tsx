@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Field } from '@/components/shared/field';
 import { PasswordInput } from '@/components/shared/password-input';
+import { PasswordStrength } from '@/components/shared/password-strength';
 import { Button } from '@/components/ui/button';
 import AuthSplitLayout from '@/layouts/auth-split-layout';
 import { date } from '@/lib/format';
@@ -72,9 +73,10 @@ export default function Invitation({ token, state, invitation }: Props) {
                     <p className="text-sm text-ink-2">
                         Buat kata sandi untuk masuk dengan nomor <span className="font-semibold text-ink">{invitation.phone_masked}</span>.
                     </p>
-                    <Field label="Kata sandi" hint="Minimal 8 karakter, berisi huruf dan angka." error={form.errors.password}>
+                    <Field label="Kata sandi" error={form.errors.password}>
                         <PasswordInput value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} autoComplete="new-password" />
                     </Field>
+                    <PasswordStrength value={form.data.password} className="-mt-2" />
                     <Field label="Konfirmasi kata sandi">
                         <PasswordInput
                             value={form.data.password_confirmation}

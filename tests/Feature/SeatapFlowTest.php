@@ -86,10 +86,10 @@ class SeatapFlowTest extends TestCase
             'account_type' => 'pemilik',
             'name' => 'Pak Joko',
             'contact' => '081355557777',
-            'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123',
+            'password' => 'Rahasia#123',
+            'password_confirmation' => 'Rahasia#123',
             'terms' => '1',
-        ])->assertRedirect('/mulai');
+        ])->assertRedirect('/verifikasi');
 
         $user = User::where('phone', '+6281355557777')->first();
         $this->assertTrue($user->isOwner());
@@ -100,7 +100,7 @@ class SeatapFlowTest extends TestCase
     {
         $this->post('/register', [
             'account_type' => 'penyewa', 'name' => 'Rina', 'contact' => 'rina@seatap.test',
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'terms' => '1',
+            'password' => 'Rahasia#123', 'password_confirmation' => 'Rahasia#123', 'terms' => '1',
         ])->assertSessionHasErrors(['contact' => 'Data ini tidak dapat dipakai untuk mendaftar. Silakan masuk atau gunakan data lain.']);
     }
 

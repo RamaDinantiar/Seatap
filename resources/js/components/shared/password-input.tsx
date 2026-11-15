@@ -1,22 +1,32 @@
+import { PasswordInput as ArkPasswordInput } from '@ark-ui/react/password-input';
 import { Eye, EyeOff } from 'lucide-react';
-import { type ComponentProps, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-export function PasswordInput(props: ComponentProps<typeof Input>) {
-    const [visible, setVisible] = useState(false);
-
+/**
+ * Kolom kata sandi dengan tombol tampilkan/sembunyikan (Ark UI). API-nya sama dengan `<Input>`, jadi bisa dipakai
+ * di mana saja. `autoComplete` menentukan perilaku pengelola sandi di browser: "new-password" untuk membuat sandi.
+ */
+export function PasswordInput({ className, autoComplete, disabled, type: _type, ...props }: ComponentProps<typeof Input>) {
     return (
-        <div className="relative">
-            <Input {...props} type={visible ? 'text' : 'password'} className="pr-11" />
-            <button
-                type="button"
-                onClick={() => setVisible((v) => !v)}
-                className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-ink-3 hover:text-ink"
-                aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            >
-                {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-        </div>
+        <ArkPasswordInput.Root
+            autoComplete={autoComplete === 'new-password' ? 'new-password' : 'current-password'}
+            disabled={disabled}
+            translations={{ visibilityTrigger: (visible) => (visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi') }}
+        >
+            <ArkPasswordInput.Control className="relative">
+                <ArkPasswordInput.Input asChild>
+                    <Input {...props} className={cn('pr-11', className)} />
+                </ArkPasswordInput.Input>
+                <ArkPasswordInput.VisibilityTrigger className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-ink-3 transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-charcoal disabled:pointer-events-none">
+                    {/* Ikon menunjukkan tindakan berikutnya: mata = tampilkan, mata dicoret = sembunyikan. */}
+                    <ArkPasswordInput.Indicator fallback={<Eye className="size-4" />}>
+                        <EyeOff className="size-4" />
+                    </ArkPasswordInput.Indicator>
+                </ArkPasswordInput.VisibilityTrigger>
+            </ArkPasswordInput.Control>
+        </ArkPasswordInput.Root>
     );
 }
 

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/shared/field';
 import { PasswordInput } from '@/components/shared/password-input';
+import { PasswordStrength } from '@/components/shared/password-strength';
 import AuthSplitLayout from '@/layouts/auth-split-layout';
 
 export default function ResetPassword({ email, token }: { email: string; token: string }) {
@@ -22,9 +23,10 @@ export default function ResetPassword({ email, token }: { email: string; token: 
                     <Field label="Email" error={form.errors.email}>
                         <Input value={form.data.email} readOnly />
                     </Field>
-                    <Field label="Kata sandi baru" hint="Minimal 8 karakter, berisi huruf dan angka." error={form.errors.password}>
+                    <Field label="Kata sandi baru" error={form.errors.password}>
                         <PasswordInput value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} autoComplete="new-password" />
                     </Field>
+                    <PasswordStrength value={form.data.password} className="-mt-2" />
                     <Field label="Konfirmasi kata sandi">
                         <PasswordInput
                             value={form.data.password_confirmation}
