@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class OwnerProfile extends Model
 {
+    /** Perkiraan jumlah properti saat mendaftar. */
+    public const PROPERTY_COUNTS = ['1' => '1 properti', '2-3' => '2–3 properti', '4-10' => '4–10 properti', '10+' => 'Lebih dari 10 properti'];
+
     protected $primaryKey = 'user_id';
 
     public $incrementing = false;

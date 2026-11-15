@@ -3,6 +3,7 @@ import { UserSearch } from 'lucide-react';
 import { OwnerIcon } from '@/components/icons/owner-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Stepper } from '@/components/onboarding/stepper';
 import { Field } from '@/components/shared/field';
 import { Divider, GoogleButton, PasswordInput } from '@/components/shared/password-input';
 import AuthSplitLayout from '@/layouts/auth-split-layout';
@@ -29,6 +30,7 @@ export default function Register({ role }: { role: 'penyewa' | 'pemilik' }) {
                     <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] md:text-[38px] short:md:text-[28px]">Buat Akun Seatap</h1>
                     <p className="mt-2 text-sm font-semibold">Pilih peran Anda untuk mulai mencari atau mengelola kos.</p>
                 </div>
+                <Stepper steps={owner ? ['Buat akun', 'Data usaha'] : ['Buat akun', 'Kebutuhan kos', 'Profil']} current={0} compact className="mt-3" />
 
                 <form onSubmit={submit} className="mt-4 grid gap-3 short:mt-3 short:gap-2.5" noValidate>
                     <div>
@@ -145,7 +147,7 @@ export default function Register({ role }: { role: 'penyewa' | 'pemilik' }) {
                         )}
                     </div>
                     <Button type="submit" size="lg" className="mt-2 h-14 rounded-xl font-display text-[22px] font-medium short:h-11 short:text-lg" loading={form.processing}>
-                        Daftar
+                        Daftar dan lanjut
                     </Button>
                 </form>
 

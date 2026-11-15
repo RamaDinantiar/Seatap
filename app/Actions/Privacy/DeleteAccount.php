@@ -7,7 +7,10 @@ use App\Enums\ApplicationStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PropertyStatus;
 use App\Enums\TenancyStatus;
+use App\Models\ChatBlock;
+use App\Models\Conversation;
 use App\Models\Invoice;
+use App\Models\MessageReport;
 use App\Models\Property;
 use App\Models\RentalApplication;
 use App\Models\Tenancy;
@@ -76,9 +79,15 @@ class DeleteAccount
             $user->tenantProfile()->update([
                 'gender' => null, 'birth_date' => null, 'occupation' => null, 'institution' => null,
                 'emergency_contact_name' => null, 'emergency_contact_phone' => null, 'emergency_contact_relation' => null,
+                'preferences' => null,
             ]);
-            $user->ownerProfile()->update(['business_name' => null, 'whatsapp_contact_phone' => null, 'whatsapp_contact_enabled' => false]);
+            $user->ownerProfile()->update(['business_name' => null, 'city' => null, 'expected_properties' => null, 'whatsapp_contact_phone' => null, 'whatsapp_contact_enabled' => false]);
             $user->favorites()->detach();
+            // Isi chat adalah data pribadi: percakapan yang melibatkan akun ini dihapus (pesan ikut terhapus).
+            Conversation::where('tenant_id', $user->id)->orWhere('owner_id', $user->id)->delete();
+            ChatBlock::where('owner_id', $user->id)->orWhere('blocked_user_id', $user->id)->delete();
+            // Laporan tetap tercatat untuk penanganan penyalahgunaan, tetapi isi pesan dan catatannya dibersihkan.
+            MessageReport::where('reporter_id', $user->id)->orWhere('reported_user_id', $user->id)->update(['context' => null, 'note' => null]);
             $user->notifications()->delete();
             $user->invitations()->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();

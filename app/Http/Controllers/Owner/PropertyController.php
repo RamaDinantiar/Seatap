@@ -11,6 +11,7 @@ use App\Models\Facility;
 use App\Models\Property;
 use App\Models\PropertyPhoto;
 use App\Support\GeoPrivacy;
+use App\Support\GoogleMapsLink;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -61,6 +63,9 @@ class PropertyController extends OwnerController
             'facilities' => Facility::where('scope', 'umum')->orderBy('sort_order')->get(['id', 'name']),
             'roomFacilities' => Facility::where('scope', 'kamar')->orderBy('sort_order')->get(['id', 'name']),
             'genders' => PropertyGender::options(),
+            // Kunci kosong = pencarian Google belum aktif: alamat boleh diisi manual (mode cadangan).
+            'googleMapsKey' => config('services.google_maps.key') ?: null,
+            'googleAddressRequired' => filled(config('services.google_maps.key')),
         ]);
     }
 
@@ -92,13 +97,30 @@ class PropertyController extends OwnerController
             'rooms.start' => ['required', 'integer', 'min:1'],
             'rooms.count' => ['required', 'integer', 'between:1,100'],
             'rooms.floor' => ['nullable', 'integer', 'between:0,50'],
+            // Alamat dari Google Maps: place ID (disimpan permanen) atau tautan yang valid.
+            'google_place_id' => ['nullable', 'string', 'max:255'],
+            'google_maps_url' => ['nullable', 'string', 'max:1000'],
+            'pin_confirmed' => ['boolean'],
         ], [], [
             'name' => 'nama kos', 'address_line' => 'alamat lengkap', 'district' => 'kecamatan', 'city' => 'kota', 'province' => 'provinsi',
             'lat' => 'titik peta', 'room_type.name' => 'nama tipe kamar', 'room_type.monthly_price' => 'harga bulanan',
         ]);
 
+        $fromGoogle = filled($data['google_place_id'] ?? null) || filled($data['google_maps_url'] ?? null);
+
+        if (filled($data['google_maps_url'] ?? null) && ! GoogleMapsLink::isAllowed($data['google_maps_url'])) {
+            throw ValidationException::withMessages(['google_maps_url' => 'Tautan harus berasal dari Google Maps.']);
+        }
+        if (filled(config('services.google_maps.key')) && ! $fromGoogle) {
+            throw ValidationException::withMessages(['google_place_id' => 'Pilih alamat kos dari Google Maps, atau tempel tautan Google Maps kos Anda.']);
+        }
+        if ($fromGoogle && ! ($data['pin_confirmed'] ?? false)) {
+            throw ValidationException::withMessages(['pin_confirmed' => 'Pastikan pin sudah tepat di bangunan kos Anda, lalu centang konfirmasi.']);
+        }
+
         $property = Property::create([
-            ...Arr::except($data, ['facility_ids', 'room_type', 'rooms']),
+            ...Arr::except($data, ['facility_ids', 'room_type', 'rooms', 'pin_confirmed']),
+            'address_confirmed_at' => $fromGoogle ? now() : null,
             'owner_id' => auth()->id(),
             'slug' => Str::slug($data['name']).'-'.Str::lower(Str::random(4)),
             // Titik publik digeser 100–300 m (TRD 6.2); alamat persis hanya untuk penghuni & pemilik.

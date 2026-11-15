@@ -9,7 +9,8 @@ class RegisterResponse implements RegisterResponseContract
 {
     public function toResponse($request): Response
     {
-        return redirect()->intended($request->user()->homeRoute())
-            ->with('toast', ['type' => 'success', 'message' => 'Akun Anda sudah dibuat. Selamat datang di Seatap!']);
+        // Langkah 1 selesai: lanjut ke langkah berikutnya. Tujuan semula (intended) dipakai saat onboarding selesai.
+        return redirect()->route('onboarding')
+            ->with('toast', ['type' => 'success', 'message' => 'Akun Anda sudah dibuat. Lengkapi beberapa data agar Seatap bisa membantu lebih tepat.']);
     }
 }

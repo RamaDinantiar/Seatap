@@ -15,7 +15,13 @@ import { responsive } from '@/lib/image';
 
 type Props = {
     /** null sampai pengunjung menekan "Cari Kos". */
-    nearby: { filters: Record<string, string>; total: number; center: { lat: number; lng: number } | null; items: Card[] } | null;
+    nearby: {
+        filters: Record<string, string>;
+        total: number;
+        center: { lat: number; lng: number; label: string } | null;
+        expanded: { radius_km: number; nearest_km: number; nearest_name: string; nearest_place: string } | null;
+        items: Card[];
+    } | null;
     featured: Card[];
     areas: { slug: string; name: string; full_name: string; image: string; count: number }[];
     totalAvailable: number;
@@ -211,7 +217,7 @@ export default function Home({ nearby, featured, areas, totalAvailable, seo }: P
                     </p>
                 </div>
                 <div data-hero-search className="container-page mt-12 flex justify-center">
-                    <SearchPanel areas={areas.map((a) => ({ slug: a.slug, name: a.full_name }))} onSearch={search} processing={searching} />
+                    <SearchPanel onSearch={search} processing={searching} />
                 </div>
             </section>
 
@@ -227,9 +233,16 @@ export default function Home({ nearby, featured, areas, totalAvailable, seo }: P
                     <div className="mx-auto grid max-w-[1150px] gap-4 lg:grid-cols-2 lg:gap-[18px]">
                         <div data-result-list className="flex flex-col rounded-[28px] bg-ice p-4 md:p-7">
                             <h2 id="sekitar" className="font-display text-[20px] font-medium tracking-normal md:text-[22px]">
-                                <span data-result-total>{nearby.total}</span> kos ditemukan{nearby.filters.lokasi ? ` di sekitar ${nearby.filters.lokasi}` : ''}
+                                <span data-result-total>{nearby.total}</span> kos ditemukan
+                                {nearby.center?.label || nearby.filters.lokasi ? ` di sekitar ${nearby.center?.label ?? nearby.filters.lokasi}` : ''}
                             </h2>
                             <div className="mt-4 border-t border-charcoal" />
+                            {nearby.expanded && (
+                                <p className="mt-4 rounded-2xl bg-smoke px-4 py-3 text-[14px] text-ink-2" role="status">
+                                    Belum ada kos dalam {nearby.expanded.radius_km} km dari lokasi ini. Menampilkan kos terdekat: {nearby.expanded.nearest_name}
+                                    {nearby.expanded.nearest_place ? ` (${nearby.expanded.nearest_place})` : ''}, {nearby.expanded.nearest_km} km dari sini.
+                                </p>
+                            )}
                             {nearby.items.length > 0 ? (
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     {nearby.items.map((p) => (

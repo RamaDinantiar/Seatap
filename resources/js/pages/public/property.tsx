@@ -43,13 +43,16 @@ type Props = {
     };
     canApply: boolean;
     isGuest: boolean;
+    chat: { can_chat: boolean; existing_url: string | null };
+    applyDefaults: { move_in: string | null; cycle: number | null };
     profileComplete: boolean;
     seo: SeoData;
     nearby: NearbyArea[];
 };
 
-export default function PropertyPage({ property, canApply, isGuest, profileComplete, seo, nearby }: Props) {
+export default function PropertyPage({ property, canApply, isGuest, chat, applyDefaults, profileComplete, seo, nearby }: Props) {
     const [applyType, setApplyType] = useState<RoomType | null>(null);
+    const [contactOpen, setContactOpen] = useState(false);
     const [photoIndex, setPhotoIndex] = useState(0);
     const [rulesOpen, setRulesOpen] = useState(false);
     const available = property.room_types.filter((t) => t.available > 0);
@@ -65,13 +68,25 @@ export default function PropertyPage({ property, canApply, isGuest, profileCompl
         setApplyType(type);
     };
 
+    // Hubungi pemilik: chat di Seatap (wajib masuk). Pengunjung belum login diarahkan masuk/daftar dulu.
+    const startContact = () => {
+        if (isGuest) {
+            router.visit('/masuk');
+
+            return;
+        }
+
+        setContactOpen(true);
+    };
+    const contactDisabled = !chat.can_chat && !isGuest;
+
     return (
         <PublicLayout>
             <Seo seo={seo} />
 
             <div className="container-page pt-24 pb-28 md:pt-32 lg:pb-16">
                 <nav className="mb-4 text-sm text-ink-2" aria-label="Breadcrumb">
-                    <Link href="/cari" className="inline-flex items-center gap-1 hover:text-ink">
+                    <Link href="/cari" className="inline-flex min-h-10 items-center gap-1 hover:text-ink">
                         <ChevronLeft className="size-4" /> Kembali ke hasil pencarian
                     </Link>
                 </nav>
@@ -179,7 +194,8 @@ export default function PropertyPage({ property, canApply, isGuest, profileCompl
                                                 </li>
                                             ))}
                                         </ul>
-                                        <div className="mt-5 flex justify-end">
+                                        <div className="mt-5 flex flex-wrap justify-end gap-2">
+                                            <ContactOwnerButton onClick={startContact} disabled={contactDisabled} />
                                             {type.available > 0 ? (
                                                 <Button onClick={() => startApply(type)} disabled={!canApply && !isGuest}>
                                                     Ajukan Sewa
@@ -281,13 +297,11 @@ export default function PropertyPage({ property, canApply, isGuest, profileCompl
                             >
                                 Ajukan Sewa
                             </Button>
-                            {property.whatsapp_url && (
-                                <Button asChild variant="outline" size="lg" className="mt-3 w-full">
-                                    <a href={property.whatsapp_url} target="_blank" rel="noopener noreferrer">
-                                        <MessageCircle /> Tanya via WhatsApp
-                                    </a>
-                                </Button>
-                            )}
+                            <p className="mt-2 text-center text-[13px] text-ink-2">Untuk menyewa kamar: pemilik menyetujui, lalu Anda membayar tagihan pertama.</p>
+                            <div className="mt-5 border-t border-line pt-5">
+                                <p className="mb-3 text-center text-[13px] text-ink-2">Masih ingin bertanya atau survei dulu?</p>
+                                <ContactOwnerButton onClick={startContact} disabled={contactDisabled} size="lg" className="w-full" />
+                            </div>
                             <p className="mt-4 flex items-start gap-2 text-[13px] text-ink-2">
                                 <ShieldCheck className="mt-0.5 size-4 shrink-0" /> Pembayaran diproses oleh Xendit dan diteruskan langsung ke pemilik kos.
                             </p>
@@ -305,19 +319,116 @@ export default function PropertyPage({ property, canApply, isGuest, profileCompl
                         <span className="font-sans text-xs text-ink-2">/bulan</span>
                     </p>
                 </div>
-                <Button size="lg" disabled={!cheapest || cheapest.available === 0 || (!canApply && !isGuest)} onClick={() => cheapest && startApply(cheapest)}>
-                    Ajukan Sewa
-                </Button>
+                <div className="flex items-center gap-2">
+                    <ContactOwnerButton onClick={startContact} disabled={contactDisabled} size="lg" compact />
+                    <Button size="lg" disabled={!cheapest || cheapest.available === 0 || (!canApply && !isGuest)} onClick={() => cheapest && startApply(cheapest)}>
+                        Ajukan Sewa
+                    </Button>
+                </div>
             </div>
+
+            <ContactSheet open={contactOpen} onClose={() => setContactOpen(false)} property={property} existingUrl={chat.existing_url} />
 
             <ApplySheet
                 property={property}
                 roomType={applyType}
                 profileComplete={profileComplete}
+                defaults={applyDefaults}
                 onClose={() => setApplyType(null)}
                 onChangeType={(id) => setApplyType(property.room_types.find((t) => t.id === id) ?? null)}
             />
         </PublicLayout>
+    );
+}
+
+/**
+ * Hubungi pemilik: hanya untuk bertanya atau survei, TIDAK membuat pengajuan sewa.
+ * Pengajuan sewa tetap lewat tombol "Ajukan Sewa".
+ */
+function ContactOwnerButton({
+    onClick,
+    disabled,
+    size,
+    className,
+    compact,
+}: {
+    onClick: () => void;
+    disabled?: boolean;
+    size?: 'lg';
+    className?: string;
+    /** Bar bawah di HP: hanya ikon di layar sempit supaya tombol Ajukan Sewa tidak terpotong. */
+    compact?: boolean;
+}) {
+    return (
+        <Button
+            variant="outline"
+            size={size}
+            className={className}
+            onClick={onClick}
+            disabled={disabled}
+            aria-label="Hubungi pemilik"
+            title={disabled ? 'Chat hanya untuk akun pencari kos' : undefined}
+        >
+            <MessageCircle />
+            <span className={cn(compact && 'max-sm:sr-only')}>
+                Hubungi<span className="hidden min-[420px]:inline"> Pemilik</span>
+            </span>
+        </Button>
+    );
+}
+
+/** Sheet "Hubungi pemilik": kirim pesan di Seatap, atau pilih WhatsApp bila pemilik menyediakannya. */
+function ContactSheet({ open, onClose, property, existingUrl }: { open: boolean; onClose: () => void; property: Props['property']; existingUrl: string | null }) {
+    const isMobile = useIsMobile();
+    const form = useForm({ property_id: property.id, body: '' });
+
+    return (
+        <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+            <SheetContent side={isMobile ? 'bottom' : 'right'} className="gap-0 border-0 bg-surface p-0 sm:max-w-md">
+                <div className="border-b border-line px-5 py-4 pr-14">
+                    <SheetTitle className="font-display text-xl font-semibold">Hubungi pemilik</SheetTitle>
+                    <p className="mt-1 text-sm text-ink-2">{property.name}. Pesan ini hanya untuk bertanya; untuk menyewa gunakan Ajukan Sewa.</p>
+                </div>
+                <div className="grid gap-5 overflow-y-auto px-5 py-5">
+                    {existingUrl && (
+                        <Link href={existingUrl} className="flex items-center justify-between rounded-xl bg-ice px-4 py-3 text-[15px] font-semibold">
+                            Lanjutkan percakapan sebelumnya <ChevronRight className="size-4" />
+                        </Link>
+                    )}
+                    <form
+                        className="grid gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post('/akun/pesan', { onSuccess: () => form.reset('body') });
+                        }}
+                    >
+                        <Field label="Chat di Seatap" hint="Pemilik membalas di menu Pesan, dan Anda melihat balasannya di sini." error={form.errors.body}>
+                            <Textarea
+                                rows={4}
+                                maxLength={1000}
+                                placeholder="Contoh: Halo, apakah masih ada kamar kosong untuk bulan depan?"
+                                value={form.data.body}
+                                onChange={(e) => form.setData('body', e.target.value)}
+                                aria-invalid={!!form.errors.body}
+                            />
+                        </Field>
+                        <Button type="submit" size="lg" disabled={form.processing || !form.data.body.trim()}>
+                            Kirim pesan
+                        </Button>
+                    </form>
+                    {property.whatsapp_url && (
+                        <div className="border-t border-line pt-5">
+                            <p className="mb-3 text-sm text-ink-2">Lebih suka lewat WhatsApp?</p>
+                            <Button asChild variant="outline" size="lg" className="w-full">
+                                <a href={property.whatsapp_url} target="_blank" rel="noopener noreferrer">
+                                    <MessageCircle /> Buka WhatsApp
+                                </a>
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </SheetContent>
+        </Sheet>
     );
 }
 
@@ -330,12 +441,14 @@ function ApplySheet({
     property,
     roomType,
     profileComplete,
+    defaults,
     onClose,
     onChangeType,
 }: {
     property: Props['property'];
     roomType: RoomType | null;
     profileComplete: boolean;
+    defaults: Props['applyDefaults'];
     onClose: () => void;
     onChangeType: (id: string) => void;
 }) {
@@ -347,8 +460,9 @@ function ApplySheet({
 
     const form = useForm({
         room_type_id: roomType?.id ?? '',
-        move_in_date: toISO(tomorrow),
-        cycle_months: String(property.billing_cycles[0] ?? 1),
+        // Isian awal dari preferensi pencarian (tanggal mulai dan durasi bayar), bila ada.
+        move_in_date: defaults.move_in ?? toISO(tomorrow),
+        cycle_months: String(defaults.cycle ?? property.billing_cycles[0] ?? 1),
         message: '',
         gender: '',
         occupation: '',

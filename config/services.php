@@ -27,6 +27,25 @@ return [
         'split_rule_id' => env('XENDIT_SPLIT_RULE_ID'),
     ],
 
+    // Pencarian alamat Google Maps untuk pemilik kos (Places). Kunci ini tampil di browser, jadi WAJIB dibatasi ke
+    // domain Seatap dan ke Places API di Google Cloud Console. Kosong = formulir memakai input manual.
+    'google_maps' => [
+        'key' => env('GOOGLE_MAPS_API_KEY'),
+    ],
+
+    // Mencari titik peta dari teks alamat (OpenStreetMap). Hanya teks alamat kos yang dikirim.
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+    ],
+
+    // Saran dan pencarian lokasi umum (jalan, stasiun, mal, kelurahan, kota) untuk pencarian kos. Berbasis OpenStreetMap
+    // (Photon), selaras dengan peta Seatap. Instance publik hanya untuk pemakaian ringan: produksi sebaiknya memakai
+    // Photon sendiri atau layanan OSM berbayar lewat PLACE_SEARCH_URL.
+    'place_search' => [
+        'enabled' => env('PLACE_SEARCH_ENABLED', true),
+        'url' => env('PLACE_SEARCH_URL', 'https://photon.komoot.io/api'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

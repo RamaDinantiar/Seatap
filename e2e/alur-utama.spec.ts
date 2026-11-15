@@ -41,7 +41,13 @@ test('alur utama: daftar sampai buat keluhan', async ({ page, context }, testInf
         await page.getByLabel('Kata Sandi', { exact: true }).fill(PASSWORD);
         await page.getByLabel('Konfirmasi Kata Sandi').fill(PASSWORD);
         await page.getByRole('checkbox', { name: /Saya menyetujui/ }).check();
-        await page.getByRole('button', { name: 'Daftar', exact: true }).click();
+        await expect(page.getByText('Langkah 1 dari 3')).toBeVisible();
+        await page.getByRole('button', { name: 'Daftar dan lanjut', exact: true }).click();
+
+        // Langkah lanjutan (kebutuhan kos, profil) boleh dilewati: akun sudah jadi sejak langkah 1.
+        await expect(page).toHaveURL(/\/mulai$/);
+        await expect(page.getByRole('heading', { name: 'Kos seperti apa yang Anda cari?' })).toBeVisible();
+        await page.getByRole('button', { name: 'Lewati semua' }).click();
         await expect(page).toHaveURL(/\/akun$/);
         await expect(page.getByRole('heading', { name: /Halo, Nadia/ })).toBeVisible();
     });

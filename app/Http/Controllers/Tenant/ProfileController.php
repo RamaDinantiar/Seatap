@@ -6,6 +6,9 @@ use App\Actions\Privacy\DeleteAccount;
 use App\Enums\Gender;
 use App\Enums\Occupation;
 use App\Http\Controllers\Account\DataPrivacyController;
+use App\Models\Area;
+use App\Models\Facility;
+use App\Support\SearchPreferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -33,6 +36,9 @@ class ProfileController extends TenantController
             ],
             'genders' => Gender::options(),
             'occupations' => Occupation::options(),
+            'preferences' => $profile->preferences,
+            'areaOptions' => Area::orderBy('sort_order')->get(['slug', 'name']),
+            'facilityOptions' => Facility::where('is_filterable', true)->orderBy('scope')->orderBy('sort_order')->get(['id', 'name']),
             'privacy' => DataPrivacyController::panel($delete),
         ]);
     }
@@ -53,5 +59,13 @@ class ProfileController extends TenantController
         $user->tenantProfile()->updateOrCreate([], Arr::except($data, 'name'));
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Profil disimpan.']);
+    }
+
+    /** Ubah preferensi pencarian, termasuk lokasi tujuan cari kos. */
+    public function updatePreferences(Request $request): RedirectResponse
+    {
+        auth()->user()->tenantProfile()->updateOrCreate([], ['preferences' => SearchPreferences::fromRequest($request) ?: null]);
+
+        return back()->with('toast', ['type' => 'success', 'message' => 'Preferensi pencarian disimpan.']);
     }
 }

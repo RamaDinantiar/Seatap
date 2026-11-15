@@ -77,6 +77,12 @@ class PropertyResource extends Resource
                         ->state(fn (Property $record) => "{$record->lat}, {$record->lng}")
                         ->url(fn (Property $record) => "https://www.openstreetmap.org/?mlat={$record->lat}&mlon={$record->lng}#map=17/{$record->lat}/{$record->lng}", true)
                         ->color('primary'),
+                    TextEntry::make('google_place_id')->label('Alamat dari Google Maps')->placeholder('Diisi manual (tidak dipilih dari Google)')
+                        ->formatStateUsing(fn (?string $state) => $state ? 'Place ID: '.$state : null)
+                        ->url(fn (Property $record) => $record->google_place_id ? 'https://www.google.com/maps/place/?q=place_id:'.$record->google_place_id : ($record->google_maps_url ?: null), true)
+                        ->color('primary')
+                        ->state(fn (Property $record) => $record->google_place_id ?: $record->google_maps_url),
+                    TextEntry::make('address_confirmed_at')->label('Pin dikonfirmasi pemilik')->dateTime('j M Y, H.i')->placeholder('–'),
                     TextEntry::make('deposit_amount')->label('Deposit')->formatStateUsing(fn ($state) => 'Rp'.Number::format((int) $state, locale: 'id')),
                     TextEntry::make('description')->label('Deskripsi')->columnSpanFull()->placeholder('–'),
                     TextEntry::make('rules')->label('Peraturan')->columnSpanFull()->placeholder('–'),

@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ClipboardList, Heart, Search } from 'lucide-react';
+import { ClipboardList, Heart, Search, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { PropertyCard } from '@/components/public/property-card';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -8,7 +8,17 @@ import { Button } from '@/components/ui/button';
 import type { Application, PropertyCard as Card } from '@/types';
 
 /** Beranda pencari: sapaan + pencarian cepat, pengajuan aktif, favorit (UI/UX Brief 7.1). */
-export default function SeekerHome({ applications, favorites }: { applications: Application[]; favorites: Card[] }) {
+export default function SeekerHome({
+    applications,
+    favorites,
+    preferences,
+    recommended,
+}: {
+    applications: Application[];
+    favorites: Card[];
+    preferences: { summary: string[]; search_url: string } | null;
+    recommended: Card[];
+}) {
     const { auth } = usePage().props;
     const [q, setQ] = useState('');
 
@@ -38,10 +48,56 @@ export default function SeekerHome({ applications, favorites }: { applications: 
                 </Button>
             </form>
 
+            <section className="mt-8" aria-labelledby="cocok-judul">
+                <div className="flex items-center justify-between gap-3">
+                    <h2 id="cocok-judul" className="text-lg font-semibold">
+                        Cocok untuk Anda
+                    </h2>
+                    {preferences && (
+                        <Link href="/akun/profil#preferensi" className="text-sm font-semibold text-ink-2 hover:text-ink">
+                            Ubah preferensi
+                        </Link>
+                    )}
+                </div>
+                {preferences ? (
+                    <>
+                        <p className="mt-1 text-[14px] text-ink-2">{preferences.summary.join(' · ')}</p>
+                        {recommended.length ? (
+                            <div className="mt-3 scrollbar-none flex snap-x gap-3 overflow-x-auto pb-2">
+                                {recommended.map((p) => (
+                                    <div key={p.id} className="w-[260px] shrink-0 snap-start">
+                                        <PropertyCard property={p} />
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <EmptyState icon={<Search />} className="mt-3 bg-surface py-8">
+                                Belum ada kos yang cocok dengan semua preferensi Anda. Coba longgarkan anggaran atau fasilitas.
+                            </EmptyState>
+                        )}
+                        <Button asChild variant="outline" className="mt-3">
+                            <Link href={preferences.search_url}>Lihat semua hasil</Link>
+                        </Button>
+                    </>
+                ) : (
+                    <EmptyState
+                        icon={<SlidersHorizontal />}
+                        className="mt-3 bg-surface py-8"
+                        action={
+                            <Button asChild>
+                                <Link href="/akun/profil#preferensi">Atur preferensi</Link>
+                            </Button>
+                        }
+                    >
+                        Beri tahu kami lokasi tujuan, anggaran, dan fasilitas yang Anda butuhkan, supaya kos yang cocok muncul di sini.
+                    </EmptyState>
+                )}
+            </section>
+
             <section className="mt-8">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold">Pengajuan aktif</h2>
-                    <Link href="/akun/pengajuan" className="text-sm font-semibold text-ink-2 hover:text-ink">
+                    <Link href="/akun/pengajuan" className="inline-flex min-h-10 items-center text-sm font-semibold text-ink-2 hover:text-ink">
                         Semua
                     </Link>
                 </div>

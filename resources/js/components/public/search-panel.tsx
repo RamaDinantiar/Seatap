@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react';
-import { CalendarDays, ChevronDown, LoaderCircle, type LucideIcon, Navigation, Search, Wallet } from 'lucide-react';
+import { CalendarDays, LoaderCircle, LocateFixed, type LucideIcon, Navigation, Search, Wallet } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { LocationInput } from '@/components/public/location-input';
+import { LocationAutocomplete } from '@/components/public/location-autocomplete';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { type LocationPick, saveRecentLocation } from '@/lib/recent-locations';
 import { cn } from '@/lib/utils';
 
 const TYPES = [
@@ -27,17 +28,19 @@ const DURATIONS = [
 
 /** Panel pencarian hero dari Figma: tab tipe kos gelap + bar putih tiga kolom. */
 export function SearchPanel({
-    areas,
     onSearch,
     processing = false,
 }: {
-    areas: { slug: string; name: string }[];
     /** Bila diisi, hasil ditangani halaman pemanggil (beranda) alih-alih pindah ke /cari. */
     onSearch?: (query: Record<string, string>) => void;
     processing?: boolean;
 }) {
     const [type, setType] = useState('');
     const [location, setLocation] = useState('');
+    // Saran yang dipilih (area, lokasi umum, atau pencarian terakhir) membawa parameter tepat; mengetik ulang membatalkannya.
+    const [picked, setPicked] = useState<LocationPick | null>(null);
+    const [locating, setLocating] = useState(false);
+    const [locateError, setLocateError] = useState<string | null>(null);
     const [price, setPrice] = useState('');
     const [duration, setDuration] = useState('bulanan');
 
@@ -65,12 +68,10 @@ export function SearchPanel({
         };
     }, [type]);
 
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const run = (place: Record<string, string>) => {
         const [min, max] = price ? price.split('-') : ['', ''];
-        const query: Record<string, string> = {};
+        const query: Record<string, string> = { ...place };
 
-        if (location) query.lokasi = location;
         if (type) query.tipe = type;
         if (min && min !== '0') query.harga_min = min;
         if (max && max !== '0') query.harga_maks = max;
@@ -78,6 +79,44 @@ export function SearchPanel({
 
         if (onSearch) onSearch(query);
         else router.get('/cari', query);
+    };
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const text = location.trim();
+
+        if (picked && picked.label === location) {
+            run(picked.params);
+
+            return;
+        }
+
+        // Teks bebas: server mencari lokasinya (area Seatap, nama kos, atau OpenStreetMap).
+        if (text) saveRecentLocation({ label: text, params: { lokasi: text } });
+        run(text ? { lokasi: text } : {});
+    };
+
+    const nearMe = () => {
+        setLocateError(null);
+
+        if (!('geolocation' in navigator)) {
+            setLocateError('Browser ini tidak mendukung lokasi.');
+
+            return;
+        }
+
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setLocating(false);
+                run({ lokasi: 'Lokasi saya', lat: String(pos.coords.latitude), lng: String(pos.coords.longitude), radius: '3' });
+            },
+            () => {
+                setLocating(false);
+                setLocateError('Izin lokasi ditolak. Ketik lokasi tujuan Anda, atau izinkan lokasi di pengaturan browser.');
+            },
+            { enableHighAccuracy: true, timeout: 10000 },
+        );
     };
 
     return (
@@ -125,17 +164,37 @@ export function SearchPanel({
                     <span className="block text-[11px] font-medium tracking-wide text-ink-3 uppercase">Lokasi / Kampus / Kantor</span>
                     <span className="mt-1.5 flex items-center gap-2">
                         <Navigation className="size-4 shrink-0 text-ink" strokeWidth={1.75} />
-                        <LocationInput
+                        <LocationAutocomplete
                             value={location}
-                            onChange={setLocation}
-                            areas={areas}
-                            placeholder="Depok, Sekitar UI, BSD, Kuningan"
-                            className="w-full min-w-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink"
-                            listClassName="mt-4"
+                            onChange={(v) => {
+                                setLocation(v);
+                                setPicked(null);
+                            }}
+                            onPick={(p) => {
+                                setLocation(p.label);
+                                setPicked(p);
+                            }}
+                            placeholder="Kampus, kantor, stasiun, jalan, atau kota"
+                            className="min-h-10 w-full min-w-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink"
+
                             aria-label="Lokasi, kampus, atau kantor"
                         />
-                        <ChevronDown className="size-4 shrink-0 text-ink" />
+                        <button
+                            type="button"
+                            onClick={nearMe}
+                            disabled={locating}
+                            aria-label="Gunakan lokasi saya"
+                            title="Dekat saya"
+                            className="grid size-10 shrink-0 place-items-center rounded-full text-ink hover:bg-ice disabled:opacity-60"
+                        >
+                            {locating ? <LoaderCircle className="size-4 animate-spin" /> : <LocateFixed className="size-4" strokeWidth={1.75} />}
+                        </button>
                     </span>
+                    {locateError && (
+                        <span className="mt-1.5 block text-[12px] text-danger" role="alert">
+                            {locateError}
+                        </span>
+                    )}
                 </label>
                 <PanelSelect label="Kisaran Harga" icon={Wallet} value={price} onChange={setPrice} options={PRICES} className="md:border-r md:border-line md:px-6" />
                 <PanelSelect label="Durasi Sewa" icon={CalendarDays} value={duration} onChange={setDuration} options={DURATIONS} className="md:px-6" />
@@ -176,7 +235,7 @@ function PanelSelect({
             <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? '' : v)}>
                 <SelectTrigger
                     aria-label={label}
-                    className="mt-1.5 h-auto w-full gap-2 rounded-none border-0 bg-transparent p-0 text-[15px] text-ink hover:border-0 [&>svg:last-child]:text-ink"
+                    className="mt-1.5 h-auto min-h-10 w-full gap-2 rounded-none border-0 bg-transparent p-0 text-[15px] text-ink hover:border-0 [&>svg:last-child]:text-ink"
                 >
                     <Icon className="size-4 shrink-0 text-ink" strokeWidth={1.75} />
                     <span className="min-w-0 flex-1 truncate text-left">

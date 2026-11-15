@@ -1,13 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList, Heart, Home, LogOut, MessageSquareWarning, Receipt, Search, User, DoorOpen } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ClipboardList, Heart, Home, LogOut, MessageSquare, MessageSquareWarning, Receipt, Search, User, DoorOpen } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { Logo } from '@/components/brand/logo';
+import { LogoutDialog } from '@/components/shared/logout-dialog';
 import { cn } from '@/lib/utils';
 
 /** Area penyewa: dirancang untuk HP dulu, dengan bottom navigation 5 item (UI/UX Brief 5). */
 export default function TenantLayout({ children }: { children: ReactNode }) {
-    const { auth, isOccupant } = usePage().props;
+    const { auth, isOccupant, unreadMessages } = usePage().props;
     const url = usePage().url.split('?')[0];
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
     const items = isOccupant
         ? [
@@ -56,10 +58,26 @@ export default function TenantLayout({ children }: { children: ReactNode }) {
                         ))}
                     </nav>
                     <div className="flex items-center gap-2">
-                        <span className="hidden text-sm font-semibold sm:inline">{auth.user?.first_name}</span>
-                        <Link href="/logout" method="post" as="button" className="grid size-10 place-items-center rounded-xl text-ink-2 hover:bg-ice" aria-label="Keluar">
-                            <LogOut className="size-5" strokeWidth={1.75} />
+                        <Link
+                            href="/akun/pesan"
+                            className={cn(
+                                'relative grid size-10 place-items-center rounded-xl hover:bg-ice',
+                                url.startsWith('/akun/pesan') ? 'bg-surface-muted text-ink' : 'text-ink-2',
+                            )}
+                            aria-label={unreadMessages ? `Pesan, ${unreadMessages} belum dibaca` : 'Pesan'}
+                        >
+                            <MessageSquare className="size-5" strokeWidth={1.75} />
+                            {unreadMessages > 0 && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-danger ring-2 ring-bg" />}
                         </Link>
+                        <span className="hidden text-sm font-semibold sm:inline">{auth.user?.first_name}</span>
+                        <button
+                            type="button"
+                            onClick={() => setLogoutOpen(true)}
+                            className="grid size-10 place-items-center rounded-xl text-ink-2 hover:bg-ice"
+                            aria-label="Keluar"
+                        >
+                            <LogOut className="size-5" strokeWidth={1.75} />
+                        </button>
                     </div>
                 </div>
             </header>
@@ -88,6 +106,7 @@ export default function TenantLayout({ children }: { children: ReactNode }) {
                     })}
                 </ul>
             </nav>
+            <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
         </div>
     );
 }

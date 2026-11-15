@@ -132,9 +132,9 @@ export function FeaturedCard({ property }: { property: Card }) {
             <FavoriteButton propertyId={property.id} active={property.is_favorite} className="absolute top-4 right-4" />
             <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-[rgba(37,37,37,0.35)] p-4 backdrop-blur-md transition-colors duration-500 group-hover:bg-charcoal">
                 <h3 className="truncate text-[22px] leading-tight font-semibold text-white">{property.name}</h3>
-                <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs font-medium text-white/90">
+                <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-white/90">
                     <MapPin className="size-3.5 shrink-0" />
-                    {property.area}
+                    <span className="truncate">{property.area}</span>
                 </p>
                 <p className="mt-1 text-sm font-semibold text-white tabular">Mulai {rupiah(property.price_from)}/bulan</p>
                 <span className="mt-3 flex h-[42px] items-center justify-center rounded-full bg-charcoal text-sm font-medium text-white transition-colors group-hover:bg-smoke group-hover:text-ink">

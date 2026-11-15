@@ -6,13 +6,15 @@ use App\Enums\ApplicationStatus;
 use App\Models\Complaint;
 use App\Models\Invoice;
 use App\Models\RentalApplication;
+use App\Queries\PropertySearch;
 use App\Support\Present;
+use App\Support\SearchPreferences;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HomeController extends TenantController
 {
-    public function index(): Response
+    public function index(PropertySearch $search): Response
     {
         $user = auth()->user();
         $tenancy = $this->currentTenancy();
@@ -27,7 +29,19 @@ class HomeController extends TenantController
             ->map(fn ($p) => Present::propertyCard($p, null, [$p->id]));
 
         if (! $tenancy) {
-            return Inertia::render('tenant/seeker-home', compact('applications', 'favorites'));
+            $prefs = $user->tenantProfile?->preferences;
+            $filters = SearchPreferences::toFilters($prefs);
+            $favoriteIds = $user->favorites()->pluck('properties.id')->all();
+
+            return Inertia::render('tenant/seeker-home', [
+                'applications' => $applications,
+                'favorites' => $favorites,
+                // Kos yang cocok dengan preferensi (lokasi tujuan, anggaran, tipe, fasilitas) dari pendaftaran atau Profil.
+                'preferences' => $prefs ? ['summary' => SearchPreferences::summary($prefs), 'search_url' => '/akun/cari?'.http_build_query($filters)] : null,
+                'recommended' => $prefs
+                    ? $search->run($filters)['results']->take(4)->map(fn ($r) => Present::propertyCard($r['property'], $r['distance'], $favoriteIds))->values()
+                    : [],
+            ]);
         }
 
         $tenancy->load(['room.roomType', 'property.owner']);

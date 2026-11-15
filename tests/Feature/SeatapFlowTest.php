@@ -89,7 +89,7 @@ class SeatapFlowTest extends TestCase
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'terms' => '1',
-        ])->assertRedirect('/pemilik');
+        ])->assertRedirect('/mulai');
 
         $user = User::where('phone', '+6281355557777')->first();
         $this->assertTrue($user->isOwner());

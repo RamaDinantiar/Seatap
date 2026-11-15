@@ -12,6 +12,7 @@ import {
     LifeBuoy,
     LogOut,
     Menu,
+    MessageSquare,
     MessageSquareWarning,
     PanelLeftClose,
     PanelLeftOpen,
@@ -23,6 +24,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { NotificationBell } from '@/components/owner/notification-bell';
+import { LogoutDialog } from '@/components/shared/logout-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -39,6 +41,7 @@ function useNav(): { main: NavItem[]; secondary: NavItem[] } {
             { label: 'Properti', href: '/pemilik/properti', icon: Building2 },
             { label: 'Kamar', href: '/pemilik/kamar', icon: BedDouble },
             { label: 'Pengajuan', href: '/pemilik/pengajuan', icon: ClipboardList, badge: ownerBadges?.applications },
+            { label: 'Pesan', href: '/pemilik/pesan', icon: MessageSquare, badge: ownerBadges?.messages },
             { label: 'Penghuni', href: '/pemilik/penghuni', icon: Users },
             { label: 'Tagihan', href: '/pemilik/tagihan', icon: Receipt },
             { label: 'Pengeluaran', href: '/pemilik/pengeluaran', icon: Wallet },
@@ -139,6 +142,7 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [query, setQuery] = useState('');
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
     useEffect(() => {
         setCollapsed(localStorage.getItem('seatap.sidebar') === 'collapsed');
@@ -233,10 +237,8 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
                                     </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem asChild>
-                                    <Link href="/logout" method="post" as="button" className="w-full">
-                                        <LogOut className="size-4" /> Keluar
-                                    </Link>
+                                <DropdownMenuItem onSelect={() => setLogoutOpen(true)}>
+                                    <LogOut className="size-4" /> Keluar
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -246,6 +248,7 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
                     {children}
                 </main>
             </div>
+            <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
         </div>
     );
 }

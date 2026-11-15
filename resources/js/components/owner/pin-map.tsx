@@ -1,6 +1,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 
 const pin = L.divIcon({
     className: '',
@@ -10,6 +11,19 @@ const pin = L.divIcon({
 
 function ClickToMove({ onChange }: { onChange: (lat: number, lng: number) => void }) {
     useMapEvents({ click: (e) => onChange(e.latlng.lat, e.latlng.lng) });
+
+    return null;
+}
+
+/** Pusatkan peta bila titik berubah dari luar (mis. hasil pencarian alamat) dan berada di luar area yang terlihat. */
+function Recenter({ lat, lng }: { lat: number; lng: number }) {
+    const map = useMap();
+
+    useEffect(() => {
+        if (!map.getBounds().contains([lat, lng])) {
+            map.setView([lat, lng], 17);
+        }
+    }, [map, lat, lng]);
 
     return null;
 }
@@ -24,6 +38,7 @@ export function PinMap({ lat, lng, onChange, className }: { lat: number; lng: nu
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             />
             <ClickToMove onChange={onChange} />
+            <Recenter lat={lat} lng={lng} />
             <Marker
                 position={[lat, lng]}
                 draggable

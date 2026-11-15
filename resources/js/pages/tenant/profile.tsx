@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { DataPrivacyPanel, type PrivacyInfo } from '@/components/account/data-privacy-panel';
+import { PreferencesForm, type Preferences } from '@/components/onboarding/forms';
 import { Field } from '@/components/shared/field';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
@@ -16,7 +17,21 @@ type Profile = {
     emergency_contact_phone: string | null;
 };
 
-export default function TenantProfile({ profile, genders, occupations, privacy }: { profile: Profile; genders: Option[]; occupations: Option[]; privacy: PrivacyInfo }) {
+export default function TenantProfile({
+    profile,
+    genders,
+    occupations,
+    preferences,
+    facilityOptions,
+    privacy,
+}: {
+    profile: Profile;
+    genders: Option[];
+    occupations: Option[];
+    preferences: Preferences | null;
+    facilityOptions: { id: number; name: string }[];
+    privacy: PrivacyInfo;
+}) {
     const form = useForm({
         name: profile.name,
         gender: profile.gender ?? '',
@@ -85,6 +100,13 @@ export default function TenantProfile({ profile, genders, occupations, privacy }
                     Simpan profil
                 </Button>
             </form>
+            <section id="preferensi" className="mt-6 max-w-xl scroll-mt-24 rounded-2xl bg-surface p-5 md:p-6" aria-labelledby="preferensi-judul">
+                <h2 id="preferensi-judul" className="text-lg font-semibold md:text-xl">
+                    Preferensi pencarian
+                </h2>
+                <p className="mt-1 mb-5 text-[15px] text-ink-2">Dipakai untuk rekomendasi kos di beranda. Ubah lokasi tujuan kapan saja jika rencana Anda berubah.</p>
+                <PreferencesForm initial={preferences} facilities={facilityOptions} url="/akun/profil/preferensi" method="put" submitLabel="Simpan preferensi" />
+            </section>
             <div className="mt-6">
                 <DataPrivacyPanel privacy={privacy} />
             </div>

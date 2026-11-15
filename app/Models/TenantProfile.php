@@ -6,10 +6,13 @@ use App\Enums\Gender;
 use App\Enums\Occupation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property Gender|null $gender
  * @property Occupation|null $occupation
+ * @property array<string, mixed>|null $preferences
+ * @property Carbon|null $onboarding_completed_at
  */
 class TenantProfile extends Model
 {
@@ -29,6 +32,8 @@ class TenantProfile extends Model
             'birth_date' => 'encrypted',
             'emergency_contact_name' => 'encrypted',
             'emergency_contact_phone' => 'encrypted',
+            'preferences' => 'array',
+            'onboarding_completed_at' => 'datetime',
         ];
     }
 

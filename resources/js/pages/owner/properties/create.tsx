@@ -1,18 +1,40 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, MapPinCheck } from 'lucide-react';
+import { useState } from 'react';
+import { GoogleAddressSearch } from '@/components/owner/google-address-search';
 import { PinMap } from '@/components/owner/pin-map';
 import { Field, MoneyInput } from '@/components/shared/field';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import type { PlaceSelection } from '@/lib/google-places';
 import type { Option } from '@/types';
 
-type Props = { facilities: { id: number; name: string }[]; roomFacilities: { id: number; name: string }[]; genders: Option[] };
+type Props = {
+    facilities: { id: number; name: string }[];
+    roomFacilities: { id: number; name: string }[];
+    genders: Option[];
+    googleMapsKey: string | null;
+    googleAddressRequired: boolean;
+};
+
+/** Permintaan JSON ke server Seatap (CSRF lewat cookie XSRF-TOKEN). */
+async function api<T>(url: string, init?: { method: 'GET' | 'POST'; body?: unknown }): Promise<{ ok: boolean; data: T & { message?: string } }> {
+    const xsrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+    const res = await fetch(url, {
+        method: init?.method ?? 'GET',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: init?.body ? JSON.stringify(init.body) : undefined,
+        credentials: 'same-origin',
+    });
+
+    return { ok: res.ok, data: await res.json().catch(() => ({})) };
+}
 
 const STEPS = ['Informasi dasar', 'Lokasi', 'Fasilitas & peraturan', 'Tipe kamar & kamar', 'Pengaturan sewa'];
 
 /** Pembuatan properti pertama: dibagi per langkah (UI/UX Brief 6.2). */
-export default function PropertyCreate({ facilities, roomFacilities, genders }: Props) {
+export default function PropertyCreate({ facilities, roomFacilities, genders, googleMapsKey, googleAddressRequired }: Props) {
     const form = useForm({
         name: '',
         gender_type: 'campur',
@@ -25,6 +47,9 @@ export default function PropertyCreate({ facilities, roomFacilities, genders }: 
         province: 'Jawa Barat',
         lat: -6.3606,
         lng: 106.8272,
+        google_place_id: '',
+        google_maps_url: '',
+        pin_confirmed: false,
         rules: '',
         facility_ids: [] as number[],
         deposit_amount: 500000 as number | '',
@@ -34,6 +59,61 @@ export default function PropertyCreate({ facilities, roomFacilities, genders }: 
         rooms: { start: 1, count: 10, floor: 1 },
     });
     const e = form.errors as Record<string, string>;
+    const [picked, setPicked] = useState<string | null>(null);
+    const [link, setLink] = useState('');
+    const [linkError, setLinkError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [pinNote, setPinNote] = useState<string | null>(null);
+
+    // Alamat dipilih dari Google: isi kolom alamat, lalu cari titik awal pin lewat OpenStreetMap (bukan koordinat Google).
+    const onPlace = async (p: PlaceSelection) => {
+        setPicked(p.address);
+        setPinNote(null);
+        form.setData((d) => ({
+            ...d,
+            google_place_id: p.placeId,
+            google_maps_url: '',
+            pin_confirmed: false,
+            address_line: p.address || d.address_line,
+            street_name: p.street || d.street_name,
+            village: p.village || d.village,
+            district: p.district || d.district,
+            city: p.city || d.city,
+            province: p.province || d.province,
+        }));
+
+        const found = await api<{ lat: number; lng: number } | null>(`/pemilik/properti/cari-titik?q=${encodeURIComponent(p.address)}`);
+
+        if (found.ok && found.data && 'lat' in found.data && found.data.lat) {
+            form.setData((d) => ({ ...d, lat: found.data.lat, lng: found.data.lng }));
+            setPinNote('Pin ditaruh di sekitar alamat ini. Geser tepat ke bangunan kos Anda.');
+        } else {
+            setPinNote('Titik alamat belum ditemukan otomatis. Geser pin ke bangunan kos Anda.');
+        }
+    };
+
+    const readLink = async () => {
+        setBusy(true);
+        setLinkError(null);
+        const res = await api<{ lat: number; lng: number; url: string }>('/pemilik/properti/tautan-maps', { method: 'POST', body: { url: link } });
+        setBusy(false);
+
+        if (!res.ok) {
+            setLinkError(res.data.message ?? 'Tautan tidak dapat dibaca.');
+
+            return;
+        }
+
+        setPicked('Tautan Google Maps');
+        setPinNote('Pin ditaruh sesuai tautan. Pastikan sudah tepat di bangunan kos Anda.');
+        form.setData((d) => ({ ...d, google_maps_url: res.data.url, google_place_id: '', pin_confirmed: false, lat: res.data.lat, lng: res.data.lng }));
+    };
+
+    const clearPick = () => {
+        setPicked(null);
+        setPinNote(null);
+        form.setData((d) => ({ ...d, google_place_id: '', google_maps_url: '', pin_confirmed: false }));
+    };
 
     const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -90,6 +170,53 @@ export default function PropertyCreate({ facilities, roomFacilities, genders }: 
                 </Section>
 
                 <Section n={2} title="Lokasi">
+                    <div className="grid gap-3 rounded-2xl bg-ice p-4">
+                        <div>
+                            <p className="text-[15px] font-semibold">Alamat di Google Maps</p>
+                            <p className="mt-0.5 text-[13px] text-ink-2">
+                                {googleAddressRequired
+                                    ? 'Cari kos Anda di Google Maps dan pilih hasilnya. Jika kos belum terdaftar, pilih alamat jalan atau bangunan terdekat, lalu geser pin ke bangunan yang benar.'
+                                    : 'Cari kos Anda di Google Maps, atau tempel tautannya. Jika belum tersedia, isi alamat manual di bawah.'}
+                            </p>
+                        </div>
+                        {picked ? (
+                            <div className="flex items-start justify-between gap-3 rounded-xl bg-surface px-4 py-3">
+                                <p className="flex items-start gap-2 text-[14px]">
+                                    <MapPinCheck className="mt-0.5 size-4 shrink-0" />
+                                    <span>{picked}</span>
+                                </p>
+                                <button type="button" onClick={clearPick} className="shrink-0 text-[13px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
+                                    Ganti
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                {googleMapsKey && <GoogleAddressSearch apiKey={googleMapsKey} onSelect={onPlace} />}
+                                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                                    <Input
+                                        value={link}
+                                        onChange={(ev) => setLink(ev.target.value)}
+                                        placeholder="Atau tempel tautan Google Maps (maps.app.goo.gl/...)"
+                                        aria-label="Tautan Google Maps"
+                                        inputMode="url"
+                                    />
+                                    <Button type="button" variant="outline" onClick={readLink} disabled={busy || !link.trim()}>
+                                        Gunakan tautan
+                                    </Button>
+                                </div>
+                                {linkError && (
+                                    <p className="text-[13px] text-danger" role="alert">
+                                        {linkError}
+                                    </p>
+                                )}
+                            </>
+                        )}
+                        {(e.google_place_id || e.google_maps_url) && (
+                            <p className="text-[13px] text-danger" role="alert">
+                                {e.google_place_id ?? e.google_maps_url}
+                            </p>
+                        )}
+                    </div>
                     <Field label="Alamat lengkap" error={e.address_line} hint="Alamat lengkap hanya ditampilkan kepada penyewa yang pengajuannya sudah disetujui.">
                         <Input value={form.data.address_line} onChange={(ev) => form.setData('address_line', ev.target.value)} />
                     </Field>
@@ -107,11 +234,35 @@ export default function PropertyCreate({ facilities, roomFacilities, genders }: 
                             <Input value={form.data.city} onChange={(ev) => form.setData('city', ev.target.value)} />
                         </Field>
                     </div>
-                    <Field label="Titik peta" hint="Geser pin atau ketuk peta untuk menandai lokasi bangunan." error={e.lat}>
+                    <Field label="Titik peta" hint={pinNote ?? 'Geser pin atau ketuk peta untuk menandai lokasi bangunan.'} error={e.lat}>
                         <div className="relative h-72 overflow-hidden rounded-xl">
-                            <PinMap className="absolute inset-0" lat={form.data.lat} lng={form.data.lng} onChange={(lat, lng) => form.setData((d) => ({ ...d, lat, lng }))} />
+                            <PinMap
+                                className="absolute inset-0"
+                                lat={form.data.lat}
+                                lng={form.data.lng}
+                                onChange={(lat, lng) => form.setData((d) => ({ ...d, lat, lng, pin_confirmed: false }))}
+                            />
                         </div>
                     </Field>
+                    {(form.data.google_place_id || form.data.google_maps_url) && (
+                        <div>
+                            <label className="flex items-start gap-2.5 text-[14px]">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-4 shrink-0 accent-charcoal"
+                                    checked={form.data.pin_confirmed}
+                                    onChange={(ev) => form.setData('pin_confirmed', ev.target.checked)}
+                                    aria-invalid={!!e.pin_confirmed}
+                                />
+                                <span>Pin sudah tepat di bangunan kos saya.</span>
+                            </label>
+                            {e.pin_confirmed && (
+                                <p className="mt-1 text-[13px] text-danger" role="alert">
+                                    {e.pin_confirmed}
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </Section>
 
                 <Section n={3} title="Fasilitas umum & peraturan">

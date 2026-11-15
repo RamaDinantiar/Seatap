@@ -361,3 +361,12 @@ html .leaflet-tooltip.route-label {
 html .leaflet-tooltip.route-label::before {
     display: none;
 }
+
+/* Tombol zoom peta: target sentuh minimal 40 px di layar sentuh (bawaan Leaflet 30 px). */
+@media (pointer: coarse) {
+    html .leaflet-touch .leaflet-bar a {
+        width: 40px;
+        height: 40px;
+        line-height: 40px;
+    }
+}

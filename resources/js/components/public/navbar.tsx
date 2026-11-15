@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 
 const LINKS = [
     { label: 'Cari Kos', href: '/cari', match: '/cari' },
-    { label: 'Untuk Pemilik', href: '/#pemilik', match: '#pemilik' },
     { label: 'Cara Kerja', href: '/#cara-kerja', match: '#cara-kerja' },
+    { label: 'Untuk Pemilik', href: '/#pemilik', match: '#pemilik' },
     { label: 'Bantuan', href: '/#bantuan', match: '#bantuan' },
 ];
 

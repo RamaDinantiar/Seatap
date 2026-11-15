@@ -6,7 +6,10 @@ import { responsive } from '@/lib/image';
 
 function BackLink({ className }: { className?: string }) {
     return (
-        <Link href="/" className={`group/back inline-flex items-center gap-2.5 text-sm font-semibold text-charcoal transition-opacity hover:opacity-70 ${className ?? ''}`}>
+        <Link
+            href="/"
+            className={`group/back inline-flex min-h-10 items-center gap-2.5 text-sm font-semibold text-charcoal transition-opacity hover:opacity-70 ${className ?? ''}`}
+        >
             <ChevronLeft className="size-5 transition-[translate] duration-300 group-hover/back:-translate-x-0.5" strokeWidth={2} />
             Kembali
         </Link>

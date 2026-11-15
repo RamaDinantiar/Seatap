@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Enums\PropertyStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Area;
+use App\Models\Conversation;
 use App\Models\Property;
 use App\Support\Present;
 use App\Support\Seo;
@@ -24,7 +25,11 @@ class PropertyController extends Controller
         $owner = $property->owner;
         $profile = $owner->ownerProfile;
 
-        $waPhone = $profile?->whatsapp_contact_enabled ? ($profile->whatsapp_contact_phone ?? $owner->phone) : null;
+        // Percakapan yang sudah ada dengan pemilik kos ini: tombol "Hubungi Pemilik" langsung membukanya.
+        $conversation = $user?->isTenant() ? Conversation::where('property_id', $property->id)->where('tenant_id', $user->id)->first() : null;
+
+        // Nomor pemilik hanya dibuka untuk pengguna yang sudah masuk (mencegah pengambilan nomor otomatis).
+        $waPhone = $user && $profile?->whatsapp_contact_enabled ? ($profile->whatsapp_contact_phone ?? $owner->phone) : null;
 
         $card = Present::propertyCard($property, null, $favoriteIds);
         $price = 'Rp'.number_format($card['price_from'], 0, ',', '.');
@@ -62,6 +67,15 @@ class PropertyController extends Controller
             ],
             // Kampus/kawasan terdekat dari titik PUBLIK (yang sudah digeser), untuk "Dekat dengan" & rute.
             'nearby' => Area::nearest((float) $property->public_lat, (float) $property->public_lng),
+            'chat' => [
+                'can_chat' => $user?->isTenant() ?? false,
+                'existing_url' => $conversation?->last_message_at ? route('tenant.messages.show', $conversation) : null,
+            ],
+            // Isian awal formulir Ajukan Sewa dari preferensi pencarian (tanggal mulai dan durasi bayar).
+            'applyDefaults' => [
+                'move_in' => ($m = $user?->tenantProfile?->preferences['move_in'] ?? null) && $m > today()->toDateString() && $m <= today()->addDays(60)->toDateString() ? $m : null,
+                'cycle' => in_array($c = $user?->tenantProfile?->preferences['cycle'] ?? null, $property->allowed_billing_cycles, true) ? $c : null,
+            ],
             'canApply' => $user?->isTenant() ?? false,
             'isGuest' => ! $user,
             'profileComplete' => (bool) $user?->tenantProfile?->isComplete(),

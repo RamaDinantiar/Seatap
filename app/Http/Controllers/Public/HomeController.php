@@ -20,7 +20,7 @@ class HomeController extends Controller
 
         // Hasil + peta baru dikirim setelah pengunjung menekan "Cari Kos" di hero (catatan Figma:
         // "Maps muncul ketika user melakukan pencarian").
-        $filters = $request->only(['lokasi', 'tipe', 'harga_min', 'harga_maks', 'durasi']);
+        $filters = $request->only(['lokasi', 'area', 'lat', 'lng', 'radius', 'tipe', 'harga_min', 'harga_maks', 'durasi']);
         $searched = $request->boolean('cari');
         $nearby = $searched ? $search->run($filters) : null;
 
@@ -49,6 +49,8 @@ class HomeController extends Controller
                 'filters' => $filters,
                 'total' => $nearby['results']->count(),
                 'center' => $nearby['center'],
+                // Tidak ada kos dalam radius: hasil berisi kos terdekat, beserta jaraknya.
+                'expanded' => $nearby['expanded'],
                 'items' => $nearby['results']->take(4)->map(fn ($r) => Present::propertyCard($r['property'], $r['distance'], $favoriteIds))->values(),
             ] : null,
             'featured' => $featured->map(fn ($p) => Present::propertyCard($p, null, $favoriteIds)),

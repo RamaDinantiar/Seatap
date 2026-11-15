@@ -2,7 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Seo, type SeoData } from '@/components/seo/seo';
 import { List, LocateFixed, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { LocationInput } from '@/components/public/location-input';
+import { LocationAutocomplete } from '@/components/public/location-autocomplete';
 import { PropertyCard } from '@/components/public/property-card';
 import { PropertyMap } from '@/components/public/lazy-maps';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -21,6 +21,8 @@ type Filters = Partial<Record<'lokasi' | 'area' | 'lat' | 'lng' | 'radius' | 'ti
 type Props = {
     filters: Filters;
     center: { lat: number; lng: number; label: string } | null;
+    /** Tidak ada kos dalam radius: hasil berisi kos terdekat. */
+    expanded?: { radius_km: number; nearest_km: number; nearest_name: string; nearest_place: string } | null;
     total: number;
     page: number;
     lastPage: number;
@@ -29,6 +31,8 @@ type Props = {
     facilityOptions: { id: number; name: string; scope: string }[];
     areaOptions: { slug: string; name: string; short_name: string }[];
     seo: SeoData;
+    /** Hanya di /akun/cari tanpa filter, bila pencari punya preferensi tersimpan. */
+    preference?: { summary: string[]; url: string } | null;
 };
 
 const SORTS = [
@@ -62,14 +66,15 @@ export default function SearchPage(props: Props) {
 export function SearchView({
     filters,
     center,
+    expanded,
     total,
     page,
     lastPage,
     items,
     markers,
     facilityOptions,
-    areaOptions,
     seo,
+    preference,
     basePath,
     inAccount = false,
 }: Props & { basePath: string; inAccount?: boolean }) {
@@ -108,11 +113,14 @@ export function SearchView({
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                         <form onSubmit={submitLocation} className="relative flex-1 lg:max-w-md" role="search">
                             <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-2" />
-                            <LocationInput
+                            <LocationAutocomplete
                                 value={location}
                                 onChange={setLocation}
-                                areas={areaOptions}
-                                placeholder="Cari area atau kampus"
+                                onPick={(p) => {
+                                    setLocation(p.params.lokasi ?? p.label);
+                                    apply({ lokasi: p.params.lokasi, area: p.params.area, lat: p.params.lat, lng: p.params.lng });
+                                }}
+                                placeholder="Kampus, kantor, stasiun, jalan, atau kota"
                                 aria-label="Lokasi"
                                 className="h-12 w-full rounded-full border border-line bg-surface pr-28 pl-11 text-[15px] outline-none focus:border-charcoal"
                             />
@@ -162,6 +170,22 @@ export function SearchView({
                 <div className="mt-5 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
                     {/* Daftar */}
                     <section className={cn('px-4 pb-24 sm:px-6 lg:pr-4 lg:pl-8', showMap && 'hidden lg:block')} aria-live="polite">
+                        {expanded && (
+                            <p className="mb-4 rounded-2xl bg-warning-bg px-4 py-3 text-[14px] text-warning" role="status">
+                                Belum ada kos dalam {expanded.radius_km} km dari {center?.label ?? 'lokasi ini'}. Menampilkan kos terdekat: {expanded.nearest_name}
+                                {expanded.nearest_place ? ` (${expanded.nearest_place})` : ''}, {expanded.nearest_km} km dari sini.
+                            </p>
+                        )}
+                        {preference && (
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ice px-4 py-3">
+                                <p className="text-[14px] text-ink-2">
+                                    <span className="font-semibold text-ink">Preferensi Anda:</span> {preference.summary.join(' · ')}
+                                </p>
+                                <Button asChild size="sm">
+                                    <Link href={preference.url}>Terapkan preferensi</Link>
+                                </Button>
+                            </div>
+                        )}
                         <div className="mb-4 flex items-baseline justify-between gap-3">
                             <h1 className="font-display text-xl font-medium tracking-normal md:text-[22px]">
                                 {total} kos ditemukan{center ? ` di sekitar ${center.label}` : filters.lokasi ? ` untuk "${filters.lokasi}"` : ''}

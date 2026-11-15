@@ -7,6 +7,7 @@ use App\Models\Area;
 use App\Models\Facility;
 use App\Queries\PropertySearch;
 use App\Support\Present;
+use App\Support\SearchPreferences;
 use App\Support\Seo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,10 +44,21 @@ class SearchController extends Controller
         $page = max(1, (int) $request->integer('halaman', 1));
         $all = $result['results'];
 
+        // Pencari dengan preferensi tersimpan dan pencarian tanpa filter: tawarkan "Terapkan preferensi saya" (tidak otomatis,
+        // supaya pengguna tetap bisa melihat semua kos).
+        $prefs = $request->routeIs('tenant.search') ? $request->user()?->tenantProfile?->preferences : null;
+        $prefFilters = SearchPreferences::toFilters($prefs);
+        $preference = $prefFilters && ! array_filter($filters)
+            ? ['summary' => SearchPreferences::summary($prefs), 'url' => '/akun/cari?'.http_build_query($prefFilters)]
+            : null;
+
         // Pencari yang login mencari dari dalam area akun (/akun/cari) agar menu akunnya tetap terlihat.
         return Inertia::render($request->routeIs('tenant.search') ? 'tenant/search' : 'public/search', [
             'filters' => $filters,
+            'preference' => $preference,
             'center' => $result['center'],
+            // Tidak ada kos dalam radius: halaman menampilkan kos terdekat beserta jaraknya.
+            'expanded' => $result['expanded'],
             'total' => $all->count(),
             'page' => $page,
             'lastPage' => max(1, (int) ceil($all->count() / $perPage)),

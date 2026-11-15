@@ -18,7 +18,7 @@ export function ApplicationCard({ application }: { application: Application }) {
         <article className="rounded-2xl bg-surface p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <Link href={`/kos/${a.property_slug}`} className="font-semibold hover:underline">
+                    <Link href={`/kos/${a.property_slug}`} className="-my-2 inline-block py-2 font-semibold hover:underline">
                         {a.property}
                     </Link>
                     <p className="text-sm text-ink-2">
@@ -62,7 +62,7 @@ export function ApplicationCard({ application }: { application: Application }) {
             {active && (
                 <button
                     type="button"
-                    className="mt-3 text-sm font-semibold text-ink-2 underline-offset-4 hover:text-danger hover:underline"
+                    className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-ink-2 underline-offset-4 hover:text-danger hover:underline"
                     onClick={() => confirm('Batalkan pengajuan ini?') && router.post(`/akun/pengajuan/${a.id}/batal`, {}, { preserveScroll: true })}
                 >
                     Batalkan pengajuan

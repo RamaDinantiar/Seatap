@@ -35,12 +35,39 @@ test.describe('Responsif', () => {
     test('halaman publik', async ({ page }) => {
         await page.goto('/cari');
         const detail = await page.locator('a[href^="/kos/"]').first().getAttribute('href');
-        expect(await overflowing(page, ['/', '/cari', '/area/sekitar-ui-depok', detail ?? '/', '/masuk', '/daftar', '/kebijakan-privasi'])).toEqual([]);
+        expect(
+            await overflowing(page, [
+                '/',
+                '/cari',
+                '/cari?lokasi=Bogor',
+                '/area/sekitar-ui-depok',
+                detail ?? '/',
+                '/masuk',
+                '/daftar',
+                '/kebijakan-privasi',
+                '/syarat-ketentuan',
+                '/kredit-foto',
+            ]),
+        ).toEqual([]);
     });
 
     test('dashboard penghuni', async ({ page }) => {
         await login(page, 'dimas@seatap.test');
-        expect(await overflowing(page, ['/akun', '/akun/kamar', '/akun/tagihan', '/akun/keluhan', '/akun/keluhan/buat', '/akun/profil'])).toEqual([]);
+        expect(
+            await overflowing(page, [
+                '/akun',
+                '/akun/kamar',
+                '/akun/tagihan',
+                '/akun/keluhan',
+                '/akun/keluhan/buat',
+                '/akun/profil',
+                '/akun/pesan',
+                '/akun/cari',
+                '/akun/pengajuan',
+                '/akun/favorit',
+                '/mulai',
+            ]),
+        ).toEqual([]);
     });
 
     test('dashboard pemilik', async ({ page }) => {
@@ -58,6 +85,11 @@ test.describe('Responsif', () => {
                 '/pemilik/keluhan',
                 '/pemilik/laporan',
                 '/pemilik/akun',
+                '/pemilik/pesan',
+                '/pemilik/properti/tambah',
+                '/pemilik/pengeluaran',
+                '/pemilik/penghuni/tambah',
+                '/pemilik/pembayaran',
             ]),
         ).toEqual([]);
     });

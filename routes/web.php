@@ -4,9 +4,11 @@ use App\Http\Controllers\Account\DataPrivacyController;
 use App\Http\Controllers\Auth\AuthPageController;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\ComplaintPhotoController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\Owner;
 use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\PlaceSuggestController;
 use App\Http\Controllers\Public\PropertyController as PublicPropertyController;
 use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\SitemapController;
@@ -22,6 +24,7 @@ use Inertia\Inertia;
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/cari', [SearchController::class, 'index'])->name('search');
+Route::get('/lokasi/saran', PlaceSuggestController::class)->middleware('throttle:60,1')->name('places.suggest');
 Route::get('/kos/{property:slug}', [PublicPropertyController::class, 'show'])->name('property.show');
 Route::get('/area/{area:slug}', [SearchController::class, 'area'])->name('area.show');
 Route::get('/kredit-foto', fn () => Inertia::render('public/credits', [
@@ -51,6 +54,13 @@ Route::post('/webhooks/xendit/invoice', [XenditWebhookController::class, 'invoic
 Route::middleware(['auth', 'account:penyewa,pemilik'])->group(function () {
     Route::get('/data-saya/unduh', [DataPrivacyController::class, 'export'])->middleware('throttle:5,1')->name('privacy.export');
     Route::post('/data-saya/hapus', [DataPrivacyController::class, 'destroy'])->middleware('throttle:5,1')->name('privacy.destroy');
+
+    // Pendaftaran multi-langkah: langkah 2 dst. setelah akun dibuat. Boleh dilewati.
+    Route::get('/mulai', [OnboardingController::class, 'show'])->name('onboarding');
+    Route::post('/mulai/preferensi', [OnboardingController::class, 'savePreferences'])->middleware('throttle:30,1')->name('onboarding.preferences');
+    Route::post('/mulai/profil', [OnboardingController::class, 'saveProfile'])->middleware('throttle:30,1')->name('onboarding.profile');
+    Route::post('/mulai/usaha', [OnboardingController::class, 'saveBusiness'])->middleware('throttle:30,1')->name('onboarding.business');
+    Route::post('/mulai/selesai', [OnboardingController::class, 'finish'])->middleware('throttle:30,1')->name('onboarding.finish');
 });
 
 // Foto keluhan privat: signed URL 10 menit + cek akses di controller (TRD 11).
@@ -107,11 +117,17 @@ Route::middleware(['auth', 'account:penyewa'])->prefix('akun')->name('tenant.')-
     Route::get('/pengajuan', [Tenant\ApplicationController::class, 'index'])->name('applications.index');
     Route::post('/pengajuan', [Tenant\ApplicationController::class, 'store'])->name('applications.store');
     Route::post('/pengajuan/{application}/batal', [Tenant\ApplicationController::class, 'cancel'])->name('applications.cancel');
+    // Chat dengan pemilik kos (terpisah dari pengajuan sewa).
+    Route::get('/pesan', [Tenant\ConversationController::class, 'index'])->name('messages.index');
+    Route::post('/pesan', [Tenant\ConversationController::class, 'start'])->middleware('throttle:20,1')->name('messages.start');
+    Route::get('/pesan/{conversation}', [Tenant\ConversationController::class, 'show'])->name('messages.show');
+    Route::post('/pesan/{conversation}', [Tenant\ConversationController::class, 'reply'])->middleware('throttle:30,1')->name('messages.reply');
     Route::get('/cari', [SearchController::class, 'index'])->name('search');
     Route::get('/favorit', [Tenant\FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{property}', [Tenant\FavoriteController::class, 'toggle'])->name('favorites.toggle');
     Route::get('/profil', [Tenant\ProfileController::class, 'edit'])->name('profile');
     Route::put('/profil', [Tenant\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/preferensi', [Tenant\ProfileController::class, 'updatePreferences'])->name('profile.preferences');
 });
 
 /*
@@ -122,6 +138,8 @@ Route::middleware(['auth', 'account:pemilik'])->prefix('pemilik')->name('owner.'
 
     Route::get('/properti', [Owner\PropertyController::class, 'index'])->name('properties.index');
     Route::get('/properti/tambah', [Owner\PropertyController::class, 'create'])->name('properties.create');
+    Route::post('/properti/tautan-maps', [Owner\AddressLookupController::class, 'fromLink'])->middleware('throttle:20,1')->name('properties.maps-link');
+    Route::get('/properti/cari-titik', [Owner\AddressLookupController::class, 'locate'])->middleware('throttle:20,1')->name('properties.locate');
     Route::post('/properti', [Owner\PropertyController::class, 'store'])->name('properties.store');
     Route::get('/properti/{property}', [Owner\PropertyController::class, 'show'])->name('properties.show');
     Route::post('/properti/{property}/foto', [Owner\PropertyController::class, 'storePhotos'])->middleware('throttle:30,1')->name('properties.photos.store');
@@ -138,6 +156,13 @@ Route::middleware(['auth', 'account:pemilik'])->prefix('pemilik')->name('owner.'
     Route::get('/pengajuan', [Owner\ApplicationController::class, 'index'])->name('applications.index');
     Route::post('/pengajuan/{application}/setujui', [Owner\ApplicationController::class, 'approve'])->name('applications.approve');
     Route::post('/pengajuan/{application}/tolak', [Owner\ApplicationController::class, 'reject'])->name('applications.reject');
+
+    Route::get('/pesan', [Owner\ConversationController::class, 'index'])->name('messages.index');
+    Route::get('/pesan/{conversation}', [Owner\ConversationController::class, 'show'])->name('messages.show');
+    Route::post('/pesan/{conversation}', [Owner\ConversationController::class, 'reply'])->middleware('throttle:30,1')->name('messages.reply');
+    Route::post('/pesan/{conversation}/blokir', [Owner\ConversationController::class, 'block'])->middleware('throttle:20,1')->name('messages.block');
+    Route::delete('/pesan/{conversation}/blokir', [Owner\ConversationController::class, 'unblock'])->middleware('throttle:20,1')->name('messages.unblock');
+    Route::post('/pesan/{conversation}/laporan', [Owner\ConversationController::class, 'report'])->middleware('throttle:10,1')->name('messages.report');
 
     Route::get('/penghuni', [Owner\TenantController::class, 'index'])->name('tenants.index');
     Route::get('/penghuni/ekspor', [Owner\TenantController::class, 'export'])->middleware('throttle:20,1')->name('tenants.export');
@@ -173,6 +198,8 @@ Route::middleware(['auth', 'account:pemilik'])->prefix('pemilik')->name('owner.'
     Route::get('/notifikasi/{id}', [Owner\NotificationController::class, 'open'])->name('notifications.open');
     Route::get('/laporan/ekspor', [Owner\ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.export');
     Route::get('/akun', [Owner\AccountController::class, 'show'])->name('account');
+    Route::patch('/akun/kontak', [Owner\AccountController::class, 'updateContact'])->name('account.contact');
+    Route::patch('/akun/usaha', [Owner\AccountController::class, 'updateBusiness'])->name('account.business');
     Route::get('/pembayaran', [Owner\PaymentSettingsController::class, 'show'])->name('payments.settings');
     Route::post('/pembayaran/aktifkan', [Owner\PaymentSettingsController::class, 'activate'])->middleware('throttle:6,1')->name('payments.activate');
     Route::post('/pembayaran/perbarui', [Owner\PaymentSettingsController::class, 'refresh'])->middleware('throttle:12,1')->name('payments.refresh');

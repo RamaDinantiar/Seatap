@@ -52,7 +52,7 @@ export default function Login({ status, demo }: { status?: string; demo?: boolea
                             <Checkbox checked={form.data.remember} onCheckedChange={(v) => form.setData('remember', v === true)} />
                             Ingat saya di perangkat ini
                         </label>
-                        <Link href="/lupa-kata-sandi" className="text-sm font-semibold text-ink-2 hover:text-ink">
+                        <Link href="/lupa-kata-sandi" className="inline-flex min-h-10 items-center text-sm font-semibold text-ink-2 hover:text-ink">
                             Lupa kata sandi?
                         </Link>
                     </div>

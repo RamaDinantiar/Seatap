@@ -41,7 +41,7 @@ class LegalComplianceTest extends TestCase
         $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.']);
         $this->assertGuest();
 
-        $this->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/akun');
+        $this->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/mulai');
         $user = User::where('email', 'sinta@contoh.test')->firstOrFail();
         $this->assertNotNull($user->terms_accepted_at);
         $this->assertSame(config('seatap.legal.terms_version'), $user->terms_version);

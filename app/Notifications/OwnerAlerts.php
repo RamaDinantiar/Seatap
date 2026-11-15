@@ -5,11 +5,14 @@ namespace App\Notifications;
 use App\Enums\ApplicationStatus;
 use App\Enums\ComplaintStatus;
 use App\Models\Complaint;
+use App\Models\Conversation;
 use App\Models\Invoice;
+use App\Models\Message;
 use App\Models\RentalApplication;
 use App\Models\Tenancy;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Pemberitahuan untuk pemilik kos (PRD 7.13): WhatsApp (lewat antrean keluar) + notifikasi di aplikasi.
@@ -32,6 +35,22 @@ class OwnerAlerts
             route('owner.applications.index'), 'pengajuan_baru',
             [$application->applicant->firstName(), $application->roomType->name, $application->property->name, $deadline],
             $application, "application:{$application->id}:new");
+    }
+
+    /**
+     * Chat dari calon penghuni/penghuni. Satu pemberitahuan per "gelombang" pesan: selama pemilik belum membuka
+     * percakapan, pesan berikutnya tidak memicu pemberitahuan lagi (kunci memakai waktu terakhir dibaca).
+     */
+    public function newMessage(Conversation $conversation, Message $message): void
+    {
+        $conversation->loadMissing(['tenant', 'property', 'owner']);
+        $batch = $conversation->owner_last_read_at->timestamp ?? 0;
+
+        $this->send($conversation->owner, 'pesan', "Pesan baru · {$conversation->property->name}",
+            "{$conversation->tenant->name}: ".Str::limit($message->body, 80),
+            route('owner.messages.show', $conversation), 'pesan_baru',
+            [$conversation->tenant->firstName(), $conversation->property->name],
+            $conversation, "conversation:{$conversation->id}:msg:{$batch}");
     }
 
     public function newComplaint(Complaint $complaint): void

@@ -5,6 +5,7 @@ namespace App\Actions\Privacy;
 use App\Enums\AccountType;
 use App\Models\Complaint;
 use App\Models\Invoice;
+use App\Models\Message;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\RentalApplication;
@@ -40,11 +41,18 @@ class ExportPersonalData
             ],
         ];
 
+        // Hanya pesan yang ditulis pengguna sendiri; pesan lawan bicara adalah data pribadi orang lain.
+        $data['pesan_chat'] = Message::with('conversation.property')->where('sender_id', $user->id)->orderBy('id')->get()->map(fn (Message $m) => [
+            'kos' => $m->conversation->property->name, 'isi' => $m->body, 'dikirim' => $m->created_at?->toIso8601String(),
+        ])->all();
+
         if ($user->account_type === AccountType::Pemilik) {
             $profile = $user->ownerProfile;
             $data['profil_pemilik'] = [
                 'nama_usaha' => $profile?->business_name,
                 'status_akun_pembayaran' => $profile?->kyc_status,
+                'kota' => $profile?->city,
+                'perkiraan_jumlah_properti' => $profile?->expected_properties,
                 'nomor_whatsapp_kontak' => $profile?->whatsapp_contact_phone,
             ];
             $data['properti'] = Property::where('owner_id', $user->id)->get()->map(fn (Property $p) => [
@@ -63,6 +71,7 @@ class ExportPersonalData
             'kampus_kantor' => $profile?->institution,
             'kontak_darurat' => ['nama' => $profile?->emergency_contact_name, 'nomor' => $profile?->emergency_contact_phone, 'hubungan' => $profile?->emergency_contact_relation],
         ];
+        $data['preferensi_pencarian'] = $profile?->preferences;
         $data['favorit'] = $user->favorites()->pluck('name')->all();
         $data['pengajuan_sewa'] = RentalApplication::with(['property', 'roomType'])->where('applicant_id', $user->id)->get()->map(fn (RentalApplication $a) => [
             'nomor' => $a->number, 'kos' => $a->property->name, 'tipe_kamar' => $a->roomType?->name, 'mulai' => $a->move_in_date->toDateString(),
