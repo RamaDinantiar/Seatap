@@ -149,6 +149,13 @@
         @apply border-border;
     }
 
+    /* Tombol "tampilkan sandi" kita sendiri (PasswordInput) sudah ada; sembunyikan yang bawaan Edge/Chrome agar tidak dobel. */
+    input[type='password']::-ms-reveal,
+    input[type='password']::-ms-clear,
+    input[type='password']::-webkit-credentials-auto-fill-button {
+        display: none !important;
+    }
+
     html {
         -webkit-tap-highlight-color: transparent;
     }
